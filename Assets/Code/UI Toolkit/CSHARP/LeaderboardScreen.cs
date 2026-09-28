@@ -19,12 +19,16 @@ namespace Suika.UI
             screen.RootElement = parentElement;
             screen.m_EntryTemplate = entryTemplate;
 
-            screen.m_LeaderboardList = screen.RootElement.Q<ScrollView>("leaderboard__list");
-            screen.m_StatusLabel = screen.RootElement.Q<Label>("leaderboard__status-label");
-            screen.m_CloseButton = screen.RootElement.Q<Button>("leaderboard__close-button");
+            if (screen.RootElement != null) {
+                screen.m_LeaderboardList = screen.RootElement.Q<ScrollView>("leaderboard__list");
+                screen.m_StatusLabel = screen.RootElement.Q<Label>("leaderboard__status-label");
+                screen.m_CloseButton = screen.RootElement.Q<Button>("leaderboard__close-button");
 
-            screen.m_CloseButton.clicked += screen.Hide;
-            screen.RootElement.style.display = DisplayStyle.None;
+                if (screen.m_CloseButton != null) {
+                    screen.m_CloseButton.clicked += screen.Hide;
+                }
+                screen.RootElement.style.display = DisplayStyle.None;
+            }
             return screen;
         }
 
@@ -40,6 +44,10 @@ namespace Suika.UI
         }
 
         public void Populate(LeaderboardScoresPage scores) {
+            if (m_LeaderboardList == null) {
+                Debug.LogError("[LeaderboardScreen] ScrollView 'leaderboard__list' is missing in UI!");
+                return;
+            }
             m_LeaderboardList.Clear();
             SetStatus("", false);
 
@@ -48,14 +56,30 @@ namespace Suika.UI
                 return;
             }
 
+            if (m_EntryTemplate == null) {
+                m_EntryTemplate = Resources.Load<VisualTreeAsset>("LeaderboardEntry");
+            }
+
+            if (m_EntryTemplate == null) {
+                SetStatus("UI Error: Entry template missing.");
+                Debug.LogError("[LeaderboardScreen] LeaderboardEntry template is missing! Cannot populate scores.");
+                return;
+            }
+
             foreach (var entry in scores.Results) {
                 var entryElement = m_EntryTemplate.Instantiate();
+                if (entryElement == null) continue;
+
                 var nameLabel = entryElement.Q<Label>("entry__name");
                 var scoreLabel = entryElement.Q<Label>("entry__score");
                 var challengeButton = entryElement.Q<Button>("entry__challenge-button");
 
-                nameLabel.text = entry.PlayerName ?? "Anonymous";
-                scoreLabel.text = ((int)entry.Score).ToString();
+                if (nameLabel != null) {
+                    nameLabel.text = entry.PlayerName ?? "Anonymous";
+                }
+                if (scoreLabel != null) {
+                    scoreLabel.text = ((int)entry.Score).ToString();
+                }
 
                 int scoreToBeat = (int)entry.Score;
                 uint seed = 0;
@@ -66,7 +90,9 @@ namespace Suika.UI
                     } catch (Exception) { /* ignore malformed metadata */ }
                 }
 
-                challengeButton.clicked += () => OnChallenge(scoreToBeat, seed);
+                if (challengeButton != null) {
+                    challengeButton.clicked += () => OnChallenge(scoreToBeat, seed);
+                }
 
                 m_LeaderboardList.Add(entryElement);
             }

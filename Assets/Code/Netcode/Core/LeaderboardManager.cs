@@ -13,7 +13,7 @@ namespace Suika.Scripts.Core
     /// </summary>
     public sealed class LeaderboardManager
     {
-        public const string DefaultLeaderboardId = "MergeGameLeaderboard";
+        public const string DefaultLeaderboardId = "Suika";
 
         readonly GameManagerUGS m_GameManagerUGS;
         readonly SeedManager m_SeedManager;
@@ -75,6 +75,9 @@ namespace Suika.Scripts.Core
 
             try
             {
+                // In some versions of Unity 6, LeaderboardsService.Instance may throw 
+                // "The Leaderboards service has not been initialized" even if UnityServices.State is Initialized.
+                // This is a known race condition when accessed immediately after initialization.
                 var scores = await LeaderboardsService.Instance.GetScoresAsync(
                     DefaultLeaderboardId,
                     new GetScoresOptions
@@ -89,7 +92,15 @@ namespace Suika.Scripts.Core
             }
             catch (Exception ex)
             {
-                Logger.LogWarning($"Leaderboards service not ready or failed to connect (is it enabled in the Unity Dashboard?): {ex.Message}");
+                // Check if it's the specific "not initialized" error and log a more helpful message
+                if (ex.Message.Contains("not been initialized"))
+                {
+                    Logger.LogWarning("Leaderboards service is still initializing internally. Please try again in a moment.");
+                }
+                else
+                {
+                    Logger.LogWarning($"Leaderboards service failed: {ex.Message}");
+                }
                 return null;
             }
         }

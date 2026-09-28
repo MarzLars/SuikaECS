@@ -77,16 +77,13 @@ namespace Suika.UI
             }
             
             // Check authentication for social buttons
-            if (GameSystemLocator.IsInitialized) {
-                var authManager = GameSystemLocator.Get<PlayerAuthenticationManager>();
-                if (authManager != null) {
-                    bool shouldEnable = authManager.IsSignedInWithUnityAccount;
+            if (GameSystemLocator.TryGet<PlayerAuthenticationManager>(out var authManager)) {
+                bool shouldEnable = authManager.IsSignedInWithUnityAccount;
 #if UNITY_EDITOR
-                    shouldEnable = true; // Always enable in editor for verification
+                shouldEnable = true; // Always enable in editor for verification
 #endif
-                    screensData.StartScreen.Value.SetSocialButtonsEnabled(shouldEnable);
-                    screensData.SettingsScreen.Value.SetSocialButtonsEnabled(shouldEnable);
-                }
+                screensData.StartScreen.Value.SetSocialButtonsEnabled(shouldEnable);
+                screensData.SettingsScreen.Value.SetSocialButtonsEnabled(shouldEnable);
             }
 
             // 1. Process Score Events
@@ -166,11 +163,8 @@ var totalGain = 0;
             }
 
             foreach (var (_, entity) in SystemAPI.Query<OpenLeaderboardEvent>().WithEntityAccess()) {
-                if (GameSystemLocator.IsInitialized) {
-                    var leaderboardManager = GameSystemLocator.Get<LeaderboardManager>();
-                    if (leaderboardManager != null) {
-                        FetchAndShowLeaderboard(screensData.LeaderboardScreen.Value, leaderboardManager);
-                    }
+                if (GameSystemLocator.TryGet<LeaderboardManager>(out var leaderboardManager)) {
+                    FetchAndShowLeaderboard(screensData.LeaderboardScreen.Value, leaderboardManager);
                 }
                 ecb.DestroyEntity(entity);
             }
@@ -184,11 +178,8 @@ var totalGain = 0;
                 screensData.HUDScreen.Value.SetOpponentScore(challengeEvent.ScoreToBeat, "Challenge High Score");
 
                 // Update SeedManager with the challenge seed
-                if (GameSystemLocator.IsInitialized) {
-                    var seedManager = GameSystemLocator.Get<SeedManager>();
-                    if (seedManager != null) {
-                        seedManager.SetSeed((int)challengeEvent.Seed);
-                    }
+                if (GameSystemLocator.TryGet<SeedManager>(out var seedManager)) {
+                    seedManager.SetSeed((int)challengeEvent.Seed);
                 }
 
                 ecb.DestroyEntity(entity);
@@ -356,30 +347,24 @@ StartScreen = StartScreen.Instantiate(root.Q<VisualElement>("StartScreen")),
         }
 
         private static async void UpdateOpponentScoreFromAutoplay(HUDScreen hud) {
-            if (GameSystemLocator.IsInitialized) {
-                var leaderboardManager = GameSystemLocator.Get<LeaderboardManager>();
-                if (leaderboardManager != null) {
-                    try {
-                        var scores = await leaderboardManager.GetGlobalLeaderboardAsync(limit: 1);
-                        if (scores != null && scores.Results.Count > 0) {
-                            hud.SetOpponentScore((int)scores.Results[0].Score, "Opponent to beat");
-                        }
+            if (GameSystemLocator.TryGet<LeaderboardManager>(out var leaderboardManager)) {
+                try {
+                    var scores = await leaderboardManager.GetGlobalLeaderboardAsync(limit: 1);
+                    if (scores != null && scores.Results.Count > 0) {
+                        hud.SetOpponentScore((int)scores.Results[0].Score, "Opponent to beat");
                     }
-                    catch (Exception e) {
-                        Debug.LogWarning($"Could not fetch autoplay opponent: {e.Message}");
-                    }
+                }
+                catch (Exception e) {
+                    Debug.LogWarning($"Could not fetch autoplay opponent: {e.Message}");
                 }
             }
         }
 
         private static async void SubmitScoreToLeaderboard(int score) {
             try {
-                if (GameSystemLocator.IsInitialized) {
-                    var leaderboardManager = GameSystemLocator.Get<LeaderboardManager>();
-                    if (leaderboardManager != null) {
-                        Debug.Log($"[UGS Leaderboards] Submitting score: {score} via LeaderboardManager...");
-                        await leaderboardManager.SubmitScoreAsync(score, leaderboardManager.LastKnownSeed);
-                    }
+                if (GameSystemLocator.TryGet<LeaderboardManager>(out var leaderboardManager)) {
+                    Debug.Log($"[UGS Leaderboards] Submitting score: {score} via LeaderboardManager...");
+                    await leaderboardManager.SubmitScoreAsync(score, leaderboardManager.LastKnownSeed);
                 }
             }
             catch (Exception e) {

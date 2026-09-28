@@ -88,6 +88,25 @@ namespace Suika.Scripts.Core
             throw new InvalidOperationException($"Service of type {typeof(T)} not registered.");
         }
 
+        /// <summary>
+        /// Attempts to retrieve a registered service of type T.
+        /// </summary>
+        /// <typeparam name="T">The type of service to retrieve</typeparam>
+        /// <param name="service">The registered service instance, if found</param>
+        /// <returns>True if the service was found and retrieved, false otherwise</returns>
+        public static bool TryGet<T>(out T service) where T : class
+        {
+            service = null;
+            if (s_Instance == null) return false;
+            
+            if (s_Instance.m_Services.TryGetValue(typeof(T), out var s))
+            {
+                service = (T)s;
+                return true;
+            }
+            return false;
+        }
+
         static bool IsServiceRegistered(Type type)
         {
             return s_Instance.m_Services.ContainsKey(type);

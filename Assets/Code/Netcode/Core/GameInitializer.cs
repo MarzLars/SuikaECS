@@ -38,7 +38,7 @@ namespace Suika.Scripts.Core
         const float k_BootTitleDuration = 1.25f;
         static GameInitializer s_Instance;
 
-        async void Awake()
+        void Awake()
         {
             if (s_Instance != null && s_Instance != this)
             {
@@ -52,7 +52,10 @@ namespace Suika.Scripts.Core
             m_IsInitBootScene = SceneManager.GetActiveScene().name == "InitBoot";
             if (m_IsInitBootScene)
                 InitializeBootTitleUI();
+        }
 
+        async void Start()
+        {
             try
             {
                 await InitializeUnityServices();
@@ -73,10 +76,6 @@ namespace Suika.Scripts.Core
             {
                 Utilities.Logger.LogException(e);
             }
-        }
-
-        void Start()
-        {
         }
 
         IEnumerator InitializeAfterBootTitle()
@@ -151,9 +150,7 @@ namespace Suika.Scripts.Core
                 }
 
                 var options = new InitializationOptions();
-#if !UNITY_EDITOR
                 options.SetEnvironmentName(k_Environment);
-#endif
                 await UnityServices.InitializeAsync(options);
                 Utilities.Logger.Log("✅ Unity Gaming Services initialized successfully.");
             }

@@ -109,7 +109,8 @@ namespace SuikaScripts
                     new RigidTransform(transform.Rotation, transform.Position),
                     transform.Scale);
 
-                bool isInTrigger = itemAabb.Max.y > triggerBottomY;
+                // Overflow only once the whole item is above the line; touching or crossing it is fine.
+                bool isInTrigger = itemAabb.Min.y > triggerBottomY;
 
                 if (!isInTrigger) {
                     if (!WarningLookup.HasComponent(entity)) return;

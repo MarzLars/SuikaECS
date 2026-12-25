@@ -1,4 +1,4 @@
-﻿using Code.InputHandling;
+using Code.InputHandling;
 using Unity.Entities;
 using Unity.Mathematics;
 
@@ -16,20 +16,27 @@ namespace SuikaScripts
         }
 
         public void OnUpdate(ref SystemState state) {
+            if (SystemAPI.GetSingleton<Suika.UI.SuikaGameState>().State != Suika.UI.GameState.Playing ||
+                UnityEngine.Time.frameCount <= SystemAPI.GetSingleton<VaultRun>().StartFrame + 1)
+                return;
+
             var ecb = SystemAPI.GetSingleton<EndSimulationEntityCommandBufferSystem.Singleton>()
                 .CreateCommandBuffer(state.WorldUnmanaged);
 
             float moveX = GameInput.GetMoveX();
+            bool pointer = GameInput.ConsumePointer(out float aim, out bool drop);
             float deltaTime = SystemAPI.Time.DeltaTime;
 
             foreach (var (spawnPoint, aimConfig) in
                      SystemAPI.Query<RefRW<DropperSpawnPoint>, RefRO<DropperAimConfig>>())
-                if (math.abs(moveX) > 0.001f) {
+                if (pointer)
+                    spawnPoint.ValueRW.Position.x = math.lerp(aimConfig.ValueRO.MinX, aimConfig.ValueRO.MaxX, aim);
+                else if (math.abs(moveX) > 0.001f) {
                     float nextX = spawnPoint.ValueRO.Position.x + moveX * aimConfig.ValueRO.MoveSpeed * deltaTime;
                     spawnPoint.ValueRW.Position.x = math.clamp(nextX, aimConfig.ValueRO.MinX, aimConfig.ValueRO.MaxX);
                 }
 
-            if (!GameInput.DropPressedThisFrame())
+            if (!drop && !GameInput.DropPressedThisFrame())
                 return;
 
             var configEntity = SystemAPI.GetSingletonEntity<SuikaGameConfig>();

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using UnityEngine;
 
 namespace SuikaScripts
@@ -11,6 +11,15 @@ namespace SuikaScripts
     [CreateAssetMenu(fileName = "SuikaGameConfig", menuName = "Suika/Game Config")]
     public class SuikaGameConfigData : ScriptableObject
     {
+        [Min(1)] public int RulesVersion = 2;
+        [Min(1)] public int SpawnTierCount = 3;
+        [Min(0)] public int DropPoints = 1;
+        [Min(1)] public int BadgeCombos = 10;
+        [Min(0)] public int ShardsPerCombo = 1;
+        [Min(1)] public int PreviewCost = 1;
+        [Min(1)] public int FastDropCost = 5;
+        [Min(0)] public float FastDropSpeed = 6f;
+
         [Header("Prefab Definitions (Order determines tier level)")]
         [Tooltip("Array of prefab definitions. Tier is determined by array index (0-based).")]
         public SuikaPrefabDefinition[] PrefabDefinitions = Array.Empty<SuikaPrefabDefinition>();
@@ -40,6 +49,7 @@ namespace SuikaScripts
 
         [Tooltip("Score points awarded when this tier merges")] [Min(0)]
         public int ScoreValue;
+        [Tooltip("Zero uses the tier score.")] [Min(0)] public int CashOutValue;
 
         [Tooltip(
             "If enabled, merging two items of this tier spawns the burst spheres instead of normal merge promotion.")]

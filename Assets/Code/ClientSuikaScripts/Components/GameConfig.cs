@@ -8,6 +8,37 @@ namespace SuikaScripts
     {
         public uint Seed;
         public int NextSpawnIndex;
+        public int RulesVersion;
+        public int SpawnTierCount;
+        public int DropPoints;
+        public int BadgeCombos;
+        public int ShardsPerCombo;
+        public int PreviewCost;
+        public int FastDropCost;
+        public float FastDropSpeed;
+    }
+
+    public struct VaultRun : IComponentData
+    {
+        public int Drops;
+        public int Merges;
+        public int Combos;
+        public int CashOut;
+        public bool FastDrop;
+        public bool Preview;
+        public bool Competitive;
+        public int Target;
+        public int StartFrame;
+    }
+
+    /// <summary>Scored merges waiting for the UI to present them. The UI clears this each frame.</summary>
+    [InternalBufferCapacity(8)]
+    public struct VaultFx : IBufferElementData
+    {
+        public float3 Position;
+        public int Amount;
+        public byte Tier;
+        public byte Chain;
     }
 
     public struct SuikaPopConfigBuffer : IBufferElementData
@@ -45,6 +76,7 @@ namespace SuikaScripts
         public float Scale;
         public float4 Color;
         public int ScoreValue;
+        public int CashOutValue;
         public byte BurstOnMerge;
         public int BurstConfigIndex;
     }

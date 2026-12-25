@@ -1,11 +1,12 @@
 using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.UIElements;
-using Object = UnityEngine.Object;
+using Unity.Scripting.LifecycleManagement;
+using MotionGyro = UnityEngine.InputSystem.Gyroscope;
 
 namespace Code.InputHandling
 {
+    [NoAutoStaticsCleanup]
     public static class GameInput
     {
         const string DefaultMapName = "Default";
@@ -21,7 +22,35 @@ namespace Code.InputHandling
         static float s_AccelerometerSmoothing = AccelerometerSmoothing;
         static bool s_InvertAccelerometer = false;
         static InputAction Interact;
-        static InputAction Click;
+        static float pointerAim;
+        static bool hasPointer, pointerDrop;
+        static float roll, nextShake;
+        static bool shaking;
+        static float neutral;
+        public static bool Motion = true;
+
+        public static void Point(float normalizedX, bool release) {
+            pointerAim = Mathf.Clamp01(normalizedX);
+            hasPointer = true;
+            pointerDrop |= release;
+        }
+
+        public static bool ConsumePointer(out float aim, out bool drop) {
+            aim = pointerAim;
+            drop = pointerDrop;
+            bool moved = hasPointer;
+            hasPointer = pointerDrop = false;
+            return moved;
+        }
+
+        public static void Calibrate() {
+            neutral = Accelerometer.current?.acceleration.ReadValue().x ?? 0;
+            roll = 0;
+            s_SmoothedAccelerometerTiltX = 0;
+            shaking = false;
+            nextShake = Time.unscaledTime + 0.5f;
+            hasPointer = pointerDrop = false;
+        }
         static InputAction Submit;
         static bool SupportsMobileMotion;
         static float s_SmoothedAccelerometerTiltX;
@@ -34,6 +63,7 @@ namespace Code.InputHandling
         static void ResetOnEnterPlayMode() {
             s_SmoothedAccelerometerTiltX = 0f;
             Initialize();
+            Calibrate();
         }
 
         static void Initialize() {
@@ -56,7 +86,8 @@ namespace Code.InputHandling
 
             Move = FindRequiredAction(s_DefaultMap, "Move");
             Interact = FindRequiredAction(s_DefaultMap, "Interact");
-            Click = FindRequiredAction(s_DefaultMap, "Click");
+            if (SupportsMobileMotion && MotionGyro.current != null)
+                InputSystem.EnableDevice(MotionGyro.current);
             Submit = FindRequiredAction(s_DefaultMap, "Submit");
 
             s_DefaultMap.Enable();
@@ -73,7 +104,7 @@ namespace Code.InputHandling
             if (Mathf.Abs(moveX) > MoveDeadZone)
                 return Mathf.Clamp(moveX, -1f, 1f);
 
-            if (SupportsMobileMotion) {
+            if (SupportsMobileMotion && Motion) {
                 float tiltX = GetAccelerometerTiltXSmoothed();
                 if (Mathf.Abs(tiltX) > s_AccelerometerDeadZone)
                     return Mathf.Clamp(tiltX, -1f, 1f);
@@ -83,43 +114,17 @@ namespace Code.InputHandling
         }
 
         public static bool DropPressedThisFrame() {
-            return
-                Interact.WasPressedThisFrame() ||
-                Submit.WasPressedThisFrame() ||
-                WasMouseClickPressedThisFrame() ||
-                WasTouchscreenTappedThisFrame();
-        }
-
-        static bool WasMouseClickPressedThisFrame() {
-            if (!Click.WasPressedThisFrame())
-                return false;
-
-            var mouse = Mouse.current;
-            if (mouse == null)
+            if (Interact.WasPressedThisFrame() || Submit.WasPressedThisFrame() ||
+                Keyboard.current?.spaceKey.wasPressedThisFrame == true)
                 return true;
 
-            return !IsPointerOverUI(mouse.position.ReadValue());
-        }
-
-        static bool IsPointerOverUI(Vector2 screenPosition) {
-            var documents = Object.FindObjectsByType<UIDocument>(FindObjectsInactive.Exclude);
-            for (var i = 0; i < documents.Length; i++) {
-                var uiDocument = documents[i];
-                var rootElement = uiDocument.rootVisualElement;
-                if (rootElement == null)
-                    continue;
-
-                var panel = rootElement.panel;
-                if (panel == null)
-                    continue;
-
-                var panelPosition = RuntimePanelUtils.ScreenToPanel(panel, screenPosition);
-
-                if (panel.Pick(panelPosition) != null)
-                    return true;
-            }
-
-            return false;
+            if (!Motion || !SupportsMobileMotion || Accelerometer.current == null) return false;
+            float magnitude = Accelerometer.current.acceleration.ReadValue().magnitude;
+            if (magnitude < 1.25f) shaking = false;
+            if (shaking || magnitude < 1.85f || Time.unscaledTime < nextShake) return false;
+            shaking = true;
+            nextShake = Time.unscaledTime + 0.6f;
+            return true;
         }
 
         static float GetAccelerometerTiltXSmoothed() {
@@ -130,7 +135,14 @@ namespace Code.InputHandling
             if (!accelerometer.enabled)
                 InputSystem.EnableDevice(accelerometer);
 
-            float rawTiltX = accelerometer.acceleration.ReadValue().x / s_AccelerometerScale;
+            float gravity = accelerometer.acceleration.ReadValue().x - neutral;
+            var gyro = MotionGyro.current;
+            if (gyro != null && gyro.enabled) {
+                float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+                roll += gyro.angularVelocity.ReadValue().z * dt;
+                roll = Mathf.Lerp(roll, gravity, 1 - Mathf.Exp(-4 * dt));
+            } else roll = gravity;
+            float rawTiltX = roll / s_AccelerometerScale;
             if (s_InvertAccelerometer)
                 rawTiltX *= -1f;
 
@@ -165,12 +177,5 @@ namespace Code.InputHandling
             s_SmoothedAccelerometerTiltX = 0f;
         }
 
-        static bool WasTouchscreenTappedThisFrame() {
-            var touchscreen = Touchscreen.current;
-            if (touchscreen == null || !touchscreen.primaryTouch.press.wasPressedThisFrame)
-                return false;
-
-            return !IsPointerOverUI(touchscreen.primaryTouch.position.ReadValue());
-        }
     }
 }

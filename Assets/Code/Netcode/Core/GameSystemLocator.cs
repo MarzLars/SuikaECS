@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using Unity.Scripting.LifecycleManagement;
 using Logger = Suika.Scripts.Utilities.Logger;
 
 namespace Suika.Scripts.Core
@@ -10,6 +11,7 @@ namespace Suika.Scripts.Core
     /// This is a core system that initializes before other MonoBehaviours.
     /// </summary>
     [DefaultExecutionOrder(-9999)]
+    [NoAutoStaticsCleanup]
     public class GameSystemLocator : MonoBehaviour
     {
         static GameSystemLocator s_Instance;

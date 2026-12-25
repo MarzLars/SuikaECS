@@ -8,6 +8,7 @@ namespace SuikaScripts
         public byte Shape;
         public int SpawnIndex;
         public byte CanMerge;
+        public byte ChainDepth;
     }
 
     public struct SuikaItemPrefabDefinition : IComponentData

@@ -3,11 +3,12 @@ using System.Collections;
 using System.Threading.Tasks;
 using UnityEngine.SceneManagement;
 using Suika.Scripts.PlayerDataManagement;
+using Suika.UI;
 using Unity.Services.Authentication;
-using Unity.Services.Core;
-using Unity.Services.Core.Environments;
+using Unity.Services;
 using UnityEngine;
 using UnityEngine.UIElements;
+using Unity.Scripting.LifecycleManagement;
 
 namespace Suika.Scripts.Core
 {
@@ -15,6 +16,7 @@ namespace Suika.Scripts.Core
     /// Core initialization class. Bootstraps Unity Gaming Services, authentication,
     /// player data, and the async leaderboard/seed systems for the Suika merge game.
     /// </summary>
+    [NoAutoStaticsCleanup]
     public class GameInitializer : MonoBehaviour
     {
         [Tooltip("Dev: clears session token and local data on start (auto-disables on play-stop).")]
@@ -30,13 +32,16 @@ namespace Suika.Scripts.Core
         PlayerDataManagerClient m_PlayerDataManagerClient;
         CloudBindingsProvider m_BindingsProvider;
         bool m_IsInitBootScene;
-        bool m_ShowBootTitle = true;
         UIDocument m_BootTitleDocument;
         VisualElement m_BootTitleRoot;
-        Label m_BootTitleLabel;
-        Label m_BootSubtitleLabel;
         const float k_BootTitleDuration = 1.25f;
         static GameInitializer s_Instance;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStaticState()
+        {
+            s_Instance = null;
+        }
 
         void Awake()
         {
@@ -60,6 +65,12 @@ namespace Suika.Scripts.Core
             {
                 await InitializeUnityServices();
 
+                if (UnityServices.State != ServicesInitializationState.Initialized)
+                {
+                    SceneManager.LoadScene("MergeGame");
+                    return;
+                }
+
                 if (m_DeleteAccountOnStart)
                     await DeleteAccountAsync();
                 
@@ -81,9 +92,6 @@ namespace Suika.Scripts.Core
         IEnumerator InitializeAfterBootTitle()
         {
             yield return new WaitForSeconds(k_BootTitleDuration);
-            m_ShowBootTitle = false;
-            if (m_BootTitleRoot != null)
-                m_BootTitleRoot.style.display = DisplayStyle.None;
             InitializeCoreGameSystems();
         }
 
@@ -113,21 +121,18 @@ namespace Suika.Scripts.Core
 
             m_BootTitleRoot.Clear();
             m_BootTitleTemplate.CloneTree(m_BootTitleRoot);
-
-            m_BootTitleLabel = m_BootTitleRoot.Q<Label>("BootTitleLabel");
-            m_BootSubtitleLabel = m_BootTitleRoot.Q<Label>("BootSubtitleLabel");
-
-            ApplyBootTitleTypography();
+            m_BootTitleRoot.Q<VisualElement>("BootTitleRoot")?.Insert(0, new VaultSky());
+            m_BootTitleRoot.Q<VisualElement>("BootCoins")?.Add(new VaultCoins());
             m_BootTitleRoot.style.display = DisplayStyle.Flex;
+
+            // Keep the title up through sign-in and loading, so there is no blank gap before the next screen.
+            SceneManager.sceneLoaded += HideBootTitle;
         }
 
-        void ApplyBootTitleTypography()
+        void HideBootTitle(Scene scene, LoadSceneMode mode)
         {
-            if (m_BootTitleLabel != null)
-                m_BootTitleLabel.style.fontSize = Mathf.Max(28, Screen.height / 18);
-
-            if (m_BootSubtitleLabel != null)
-                m_BootSubtitleLabel.style.fontSize = Mathf.Max(12, Screen.height / 42);
+            SceneManager.sceneLoaded -= HideBootTitle;
+            if (m_BootTitleDocument) m_BootTitleDocument.enabled = false;
         }
 
         void EnsureCoreComponents()
@@ -237,6 +242,7 @@ namespace Suika.Scripts.Core
 
         void OnDisable()
         {
+            SceneManager.sceneLoaded -= HideBootTitle;
             if (m_DeleteAccountOnStart)
                 Utilities.Logger.LogWarning("🟡 REMINDER: 'Delete Account On Start' is still ON.");
         }

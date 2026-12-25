@@ -30,6 +30,9 @@ namespace SuikaScripts
 
         [BurstCompile]
         public void OnUpdate(ref SystemState state) {
+            // Night Vault projects the held token directly into its portrait board.
+            if (SystemAPI.HasSingleton<VaultRun>())
+                return;
             _previewLookup.Update(ref state);
             _previewStateLookup.Update(ref state);
             _tierBufferLookup.Update(ref state);
@@ -63,7 +66,7 @@ namespace SuikaScripts
             // Determine next tier to spawn
             uint seed = config.Seed;
             int nextSpawnIndex = config.NextSpawnIndex;
-            byte nextTier = DropperSpawnSequenceService.GetTier(seed, nextSpawnIndex);
+            byte nextTier = DropperSpawnSequenceService.GetTier(seed, nextSpawnIndex, config.SpawnTierCount);
 
             if (!DropperSpawnSequenceService.TryGetTierDefinition(tierBuffer, nextTier, out var tierDefinition))
                 return;
@@ -109,7 +112,7 @@ namespace SuikaScripts
                 ecb.RemoveComponent<PhysicsCollider>(previewEntity);
 
                 // Set initial position and appearance
-                float scale = GetPreviewScale(tierDefinition.Shape, tierDefinition.Tier);
+                float scale = tierDefinition.Scale;
                 ecb.SetComponent(previewEntity, LocalTransform.FromPositionRotationScale(
                     spawnPoint.Position,
                     quaternion.identity,
@@ -138,14 +141,11 @@ namespace SuikaScripts
                     Position = spawnPoint.Position,
                     Rotation = quaternion.identity,
                     Scale = tierDefinition.Shape == DropperSpawnSequenceService.SphereShape ?
-                        GetPreviewScale(tierDefinition.Shape, tierDefinition.Tier) :
+                        tierDefinition.Scale :
                         1f
                 });
             }
         }
 
-        static float GetPreviewScale(byte shape, byte tier) {
-            return DropperSpawnSequenceService.GetScale(tier);
-        }
     }
 }

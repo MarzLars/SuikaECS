@@ -1,4 +1,5 @@
 using Suika.Scripts.Utilities;
+using Suika.UI;
 using UnityEngine;
 using UnityEngine.UIElements;
 using Logger = Suika.Scripts.Utilities.Logger;
@@ -66,6 +67,11 @@ namespace Suika.Scripts.Login_and_AccountManagement
                 return false;
             }
 
+            var login = m_Root.Q<VisualElement>("LoginScreenRoot");
+            if (login != null && login.Q<VaultSky>() == null) {
+                login.Insert(0, new VaultSky());
+                login.Q<VisualElement>("LoginCoins")?.Add(new VaultCoins());
+            }
             m_MainMenuContainer = m_Root.Q<VisualElement>("MainMenuContainer");
             if (m_MainMenuContainer == null)
             {

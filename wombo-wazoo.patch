@@ -242,8 +242,8 @@
 +        }
      }
  }
---- a/Assets/Code/UI Toolkit/CSHARP/UIComponents.cs
-+++ b/Assets/Code/UI Toolkit/CSHARP/UIComponents.cs
+--- a/Assets/Code/UI Toolkit/CSHARP/UIComponents.cs	
++++ b/Assets/Code/UI Toolkit/CSHARP/UIComponents.cs	
 @@ -69,6 +69,7 @@
          public byte ChainDepth;
          public byte Tier;
@@ -252,8 +252,8 @@
      }
  
      public struct SuikaScore : IComponentData
---- a/Assets/Code/UI Toolkit/CSHARP/VaultEffects.cs
-+++ b/Assets/Code/UI Toolkit/CSHARP/VaultEffects.cs
+--- a/Assets/Code/UI Toolkit/CSHARP/VaultEffects.cs	
++++ b/Assets/Code/UI Toolkit/CSHARP/VaultEffects.cs	
 @@ -10,7 +10,7 @@
      {
          static readonly Color Spray = new Color32(0, 246, 250, 255);
@@ -354,8 +354,8 @@
              Burst(spot, 6 + merge.Tier * 4, 200 + merge.Tier * 60);
              Spawn(Motion.Ring, RingLimit, spot, Vector2.zero, 0.3f);
              if (merge.Chain > 1) Combo(merge.Chain, spot);
---- a/Assets/Code/UI Toolkit/CSHARP/VaultView.cs
-+++ b/Assets/Code/UI Toolkit/CSHARP/VaultView.cs
+--- a/Assets/Code/UI Toolkit/CSHARP/VaultView.cs	
++++ b/Assets/Code/UI Toolkit/CSHARP/VaultView.cs	
 @@ -338,6 +338,7 @@
              ShowScore(score);
              alert.style.color = Cream;

@@ -9,6 +9,8 @@ using Unity.Services;
 using UnityEngine;
 using UnityEngine.UIElements;
 using Unity.Scripting.LifecycleManagement;
+using Unity.Services.Core;
+using Unity.Services.Core.Environments;
 
 namespace Suika.Scripts.Core
 {

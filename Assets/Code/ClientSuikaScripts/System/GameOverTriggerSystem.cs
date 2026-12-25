@@ -50,6 +50,7 @@ namespace SuikaScripts
                 ECB = ecb.AsParallelWriter(),
                 TriggerEntity = triggerEntity,
                 DeltaTime = SystemAPI.Time.DeltaTime,
+                Immune = SystemAPI.TryGetSingleton<VaultRun>(out var run) && run.SprayLeft > 0f,
                 TriggerLookup = SystemAPI.GetComponentLookup<SuikaGameOverTrigger>(true),
                 TriggerTransformLookup = SystemAPI.GetComponentLookup<LocalTransform>(true),
                 TriggerColliderLookup = SystemAPI.GetComponentLookup<PhysicsCollider>(true),
@@ -70,6 +71,7 @@ namespace SuikaScripts
             public EntityCommandBuffer.ParallelWriter ECB;
             public Entity TriggerEntity;
             public float DeltaTime;
+            public bool Immune;
             [ReadOnly] public ComponentLookup<SuikaGameOverTrigger> TriggerLookup;
             [ReadOnly] public ComponentLookup<LocalTransform> TriggerTransformLookup;
             [ReadOnly] public ComponentLookup<PhysicsCollider> TriggerColliderLookup;
@@ -109,7 +111,8 @@ namespace SuikaScripts
                     new RigidTransform(transform.Rotation, transform.Position),
                     transform.Scale);
 
-                bool isInTrigger = itemAabb.Max.y > triggerBottomY;
+                // Overflow only once the whole item is above the line; touching or crossing it is fine.
+                bool isInTrigger = !Immune && itemAabb.Min.y > triggerBottomY;
 
                 if (!isInTrigger) {
                     if (!WarningLookup.HasComponent(entity)) return;

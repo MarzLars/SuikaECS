@@ -39,6 +39,9 @@ namespace SuikaScripts
             if (!drop && !GameInput.DropPressedThisFrame())
                 return;
 
+            if (SystemAPI.GetSingleton<VaultRun>().SprayLeft > 0f)
+                return;
+
             var configEntity = SystemAPI.GetSingletonEntity<SuikaGameConfig>();
             if (SystemAPI.HasComponent<DropperInitialSpawnRequest>(configEntity))
                 return;

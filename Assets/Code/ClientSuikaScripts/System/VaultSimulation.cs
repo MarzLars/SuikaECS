@@ -1,5 +1,7 @@
 using Unity.Burst;
+using Unity.Collections;
 using Unity.Entities;
+using Unity.Mathematics;
 using Unity.Physics;
 using Unity.Physics.Systems;
 using Unity.Transforms;
@@ -46,6 +48,7 @@ namespace SuikaScripts
             var commands = SystemAPI.GetSingleton<EndSimulationEntityCommandBufferSystem.Singleton>()
                 .CreateCommandBuffer(state.WorldUnmanaged);
             var effects = SystemAPI.GetSingletonBuffer<VaultFx>();
+            bool wazoo = false;
             foreach (var (gain, entity) in SystemAPI.Query<ScoreEvent>().WithEntityAccess()) {
                 commands.DestroyEntity(entity);
                 if (!playing) continue;
@@ -55,11 +58,101 @@ namespace SuikaScripts
                     Position = gain.Position, Amount = gain.Amount, Tier = gain.Tier, Chain = gain.ChainDepth
                 });
                 if (gain.ChainDepth == 2) run.Combos++;
+
+                wazoo |= gain.Wazoo;
+                if (run.SprayLeft > 0f) {
+                    // Merges keep the spray going, up to the configured maximum.
+                    run.SprayLeft = math.min(run.SprayLeft + config.WomboSecondsPerMerge,
+                        config.WomboMaxSeconds - run.SprayElapsed);
+                }
+                else if (gain.ChainDepth >= config.WomboChain) {
+                    run.SprayLeft = config.WomboSeconds;
+                    run.SprayElapsed = run.SprayPending = 0f;
+                    effects.Add(new VaultFx { Position = gain.Position, Kind = VaultFxKind.Wombo });
+                }
             }
             if (!playing) return;
+            if (wazoo) PopBoard(ref state, commands, effects, ref score);
             score.Value += (config.NextSpawnIndex - run.Drops) * config.DropPoints;
             run.Drops = config.NextSpawnIndex;
             SystemAPI.SetSingleton(score);
+            SystemAPI.SetSingleton(run);
+        }
+
+        /// <summary>Money Wazoo: cashes out every coin on the board and turns it into dust.</summary>
+        void PopBoard(ref SystemState state, EntityCommandBuffer commands, DynamicBuffer<VaultFx> effects,
+            ref SuikaScore score) {
+            var tiers = SystemAPI.GetSingletonBuffer<SuikaPrefabTierBuffer>(true);
+            effects.Add(new VaultFx { Kind = VaultFxKind.Wazoo });
+            foreach (var (item, pose, entity) in SystemAPI.Query<RefRO<SuikaItem>, RefRO<LocalTransform>>()
+                         .WithNone<DropperPreviewTag>().WithEntityAccess()) {
+                // Non-mergeable items are already dust.
+                if (item.ValueRO.CanMerge == 0) continue;
+                score.Value += tiers[item.ValueRO.Tier].CashOutValue;
+                effects.Add(new VaultFx {
+                    Position = pose.ValueRO.Position, Tier = item.ValueRO.Tier, Kind = VaultFxKind.Popped
+                });
+                commands.DestroyEntity(entity);
+            }
+
+            // A popped coin may still be holding the drop gate shut.
+            var owner = SystemAPI.GetSingletonEntity<SuikaGameConfig>();
+            commands.RemoveComponent<DropperSpawnBlocked>(owner);
+            commands.SetComponentEnabled<DropperPreviewReady>(owner, true);
+        }
+    }
+
+    /// <summary>Wombo Combo: sprays small coins out of the dropper until the timer runs out.</summary>
+    [UpdateInGroup(typeof(SimulationSystemGroup), OrderLast = true)]
+    [UpdateAfter(typeof(VaultScoreSystem))]
+    [UpdateBefore(typeof(EndSimulationEntityCommandBufferSystem))]
+    public partial struct VaultSpraySystem : ISystem
+    {
+        const int SmallTiers = 2;
+
+        public void OnCreate(ref SystemState state) {
+            state.RequireForUpdate<VaultRun>();
+            state.RequireForUpdate<SuikaPrefabTierBuffer>();
+            state.RequireForUpdate<DropperSpawnPoint>();
+        }
+
+        public void OnUpdate(ref SystemState state) {
+            var run = SystemAPI.GetSingleton<VaultRun>();
+            if (run.SprayLeft <= 0f || SystemAPI.GetSingleton<SuikaGameState>().State != GameState.Playing) return;
+
+            var config = SystemAPI.GetSingleton<SuikaGameConfig>();
+            var commands = SystemAPI.GetSingleton<EndSimulationEntityCommandBufferSystem.Singleton>()
+                .CreateCommandBuffer(state.WorldUnmanaged);
+            var tiers = SystemAPI.GetSingletonBuffer<SuikaPrefabTierBuffer>(true);
+            var point = SystemAPI.GetSingleton<DropperSpawnPoint>();
+            float delta = SystemAPI.Time.DeltaTime;
+
+            run.SprayLeft = math.max(0f, run.SprayLeft - delta);
+            run.SprayElapsed += delta;
+            run.SprayPending += delta * config.SprayPerSecond;
+
+            // Spray coins leave the seeded drop sequence and drop score untouched.
+            for (; run.SprayPending >= 1f; run.SprayPending--) {
+                var random = Random.CreateFromIndex(config.Seed + (uint)run.Sprayed++);
+                byte tier = (byte)random.NextInt(math.min(SmallTiers, tiers.Length));
+                if (!DropperSpawnSequenceService.TryGetTierDefinition(tiers, tier, out var definition) ||
+                    definition.PrefabEntity == Entity.Null)
+                    continue;
+
+                var coin = commands.Instantiate(definition.PrefabEntity);
+                commands.SetComponent(coin, new SuikaColorOverride { Value = definition.Color });
+                commands.SetComponent(coin, LocalTransform.FromPositionRotationScale(
+                    point.Position + new float3(random.NextFloat(-0.25f, 0.25f), 0f, 0f),
+                    quaternion.identity, definition.Scale));
+                commands.RemoveComponent<PostTransformMatrix>(coin);
+                commands.SetComponent(coin, new SuikaItem {
+                    Tier = tier, Shape = definition.Shape, SpawnIndex = config.NextSpawnIndex, CanMerge = 1
+                });
+                commands.SetComponent(coin, new PhysicsVelocity {
+                    Linear = new float3(random.NextFloat(-3f, 3f), random.NextFloat(-6f, -2f), 0f)
+                });
+            }
+
             SystemAPI.SetSingleton(run);
         }
     }

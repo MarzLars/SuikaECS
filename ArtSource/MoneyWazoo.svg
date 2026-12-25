@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1000" height="600" viewBox="0 0 1000 600" role="img" aria-labelledby="title">
+<title id="title">Money Wazoo — Crown tag</title>
+<defs>
+  <linearGradient id="ice" x2="0" y2="1"><stop stop-color="#fffef1"/><stop offset=".55" stop-color="#fffef1"/><stop offset=".56" stop-color="#aefaff"/><stop offset="1" stop-color="#17e4ef"/></linearGradient>
+  <linearGradient id="honey" x2="0" y2="1"><stop stop-color="#fff891"/><stop offset=".48" stop-color="#ffdc14"/><stop offset=".5" stop-color="#ffb200"/><stop offset="1" stop-color="#ff6e0e"/></linearGradient>
+  <g id="money" fill-rule="evenodd">
+    <path id="M" d="M-17 168 5 -12 56 -4 85 67 126 -11 177 -19 166 161 113 177 122 84 78 151 48 83 42 155Z"/>
+    <path id="O" d="M181 29 221 -4 288 0 318 26 310 132 275 167 209 164 174 135Z M232 50 226 113 256 117 265 47Z"/>
+    <path id="N" d="M318 165 326 1 374 -6 421 77 416 -4 473 -14 460 167 414 164 371 89 374 154Z"/>
+    <path id="E" d="M479 6 603 -4 590 40 528 44 525 62 580 59 573 98 521 101 520 120 590 112 578 159 467 168Z"/>
+    <path id="Y" d="M594 4 649 -10 670 52 706 -11 772 -22 692 91 695 156 633 177 644 94Z"/>
+  </g>
+  <g id="wazoo" fill-rule="evenodd">
+    <path id="W" d="M-19 -22 51 -5 56 103 88 20 123 18 143 97 163 -9 215 -3 165 178 115 190 95 119 65 184 12 204Z"/>
+    <path id="A" d="M168 190 235 2 309 -6 344 179 281 190 279 153 240 154 232 179Z M250 111 276 108 270 52Z"/>
+    <path id="Z" d="M327 0 492 -5 481 40 411 125 482 115 465 179 333 187 340 139 411 51 331 61Z"/>
+    <path id="O-left" d="M497 32 538 -3 608 -6 647 26 634 147 595 182 519 188 480 151Z M548 54 542 130 582 123 589 49Z"/>
+    <path id="O-right" d="M651 23 698 -12 773 -8 809 25 793 149 746 187 673 181 637 146Z M702 45 697 124 738 128 749 47Z"/>
+  </g>
+  <g id="stack"><use xlink:href="#money"/><use xlink:href="#wazoo" x="-10" y="171"/></g>
+</defs>
+<g id="spray" fill="#fc146c">
+  <path d="M48 330 238 349 20 251 216 290 105 120 298 242 940 98 897 183 992 160 898 246 968 260 818 329 943 435 744 412 216 553 246 488 45 521 130 417Z"/>
+  <circle cx="87" cy="211" r="11"/><circle cx="54" cy="226" r="5"/><circle cx="29" cy="299" r="9"/><circle cx="935" cy="118" r="8"/><circle cx="961" cy="96" r="4"/><circle cx="916" cy="454" r="12"/><circle cx="949" cy="466" r="6"/>
+  <path d="M218 478Q229 574 212 574T196 490M836 391Q850 513 837 515T821 395"/>
+</g>
+<g transform="translate(156 146) rotate(-5) skewX(-10)" stroke-linejoin="round">
+  <g id="sticker" fill="#090916">
+    <use xlink:href="#stack" y="18" stroke="#fffce5" stroke-width="48"/>
+    <use xlink:href="#stack" y="18" stroke="#080918" stroke-width="36"/>
+    <use xlink:href="#stack" y="12" stroke="#9b1359" stroke-width="18"/>
+    <use xlink:href="#stack" stroke="#080918" stroke-width="24"/>
+  </g>
+  <use xlink:href="#money" fill="url(#ice)" stroke="#080918" stroke-width="8"/>
+  <use xlink:href="#wazoo" x="-10" y="171" fill="url(#honey)" stroke="#080918" stroke-width="9"/>
+  <g id="cuts" fill="#090916">
+    <path d="M-8 128 27 105 0 115M136 159 155 116 146 157M182 84 212 70 179 75M332 12 357 38 333 25M471 145 504 131 470 138M640 145 669 126 636 136M0 286 31 305 3 278M280 352 301 310 292 355M385 176 365 206 397 175M477 312 509 301 478 303M771 325 747 303 783 316"/>
+  </g>
+  <g id="gleams" fill="#fff">
+    <path d="M-7 163 29 172 35 227 24 186Z M227 185 284 178 236 195 212 238Z M331 181 457 177 340 193Z M502 214 536 181 583 180 540 193Z M658 203 690 172 739 177 689 186Z"/>
+    <path d="M304 0 311 24 336 30 311 36 304 60 298 36 273 30 298 24Z M634 137 642 174 682 183 642 191 634 228 625 191 588 183 625 174Z"/>
+  </g>
+  <g id="underline" transform="translate(0 398)">
+    <path d="M17 36Q319 -19 726 -13L682 5 807 -1 700 51 721 29Q387 4 17 36" fill="#05f6ec" stroke="#080918" stroke-width="13"/>
+    <path d="M284 17V59Q294 80 301 57L304 15M316 14V37Q322 48 328 35V13" fill="#05f6ec"/>
+  </g>
+</g>
+<g id="crown" transform="translate(106 51) rotate(-13)" stroke="#090916" stroke-width="10" stroke-linejoin="round">
+  <path d="M14 72 0 7 47 39 72 -10 98 40 151 13 123 80Z" fill="#ffcd08"/>
+  <path d="M17 89 120 96" stroke-width="14"/>
+  <path d="M72 36 83 52 70 63 58 51Z" stroke="none" fill="#ff1264"/>
+</g>
+<g id="tags" fill="none" stroke="#fff9db" stroke-width="9"><path d="M913 317 958 354M954 309 917 361M43 379 76 408M77 373 45 411"/></g>
+</svg>

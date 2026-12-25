@@ -45,6 +45,11 @@ namespace SuikaScripts
                     PreviewCost = configData.PreviewCost,
                     FastDropCost = configData.FastDropCost,
                     FastDropSpeed = configData.FastDropSpeed,
+                    WomboChain = Mathf.Max(2, configData.WomboChain),
+                    WomboSeconds = configData.WomboSeconds,
+                    WomboSecondsPerMerge = configData.WomboSecondsPerMerge,
+                    WomboMaxSeconds = Mathf.Max(configData.WomboSeconds, configData.WomboMaxSeconds),
+                    SprayPerSecond = configData.SprayPerSecond,
                     Seed = authoring.seed,
                     NextSpawnIndex = 0
                 });

@@ -202,7 +202,7 @@ namespace SuikaScripts
                         ECB.AddComponent(0, ECB.CreateEntity(0),
                             new ScoreEvent {
                                 Amount = currentTierDefinition.ScoreValue, ChainDepth = depth,
-                                Tier = first.Tier, Position = mergedPosition
+                                Tier = first.Tier, Position = mergedPosition, Wazoo = true
                             });
                         consumed.Add(mergeEvent.EntityA);
                         consumed.Add(mergeEvent.EntityB);

@@ -1,11 +1,10 @@
 <engine:UXML xmlns:engine="UnityEngine.UIElements" editor-extension-mode="False" noNamespaceSchemaLocation="../../../UIElementsSchema/UIElements.xsd">
     <Style src="project://database/Assets/Code/UI%20Toolkit/UXML/SUIKA/SuikaStyles.uss?fileID=7433441132597879392&amp;guid=db6f98964b2dcab47b40a3132182297a&amp;type=3#SuikaStyles"/>
     <engine:VisualElement name="LoginScreenRoot" class="full-screen login-root">
-        <engine:Label text="MONEY" class="logo logo-top" picking-mode="Ignore"/>
-        <engine:Label text="WAZOO" class="logo logo-bottom" picking-mode="Ignore"/>
+        <engine:VisualElement name="MoneyWazoo" class="wordmark" picking-mode="Ignore"/>
         <engine:VisualElement name="LoginCoins" picking-mode="Ignore" class="coins"/>
         <engine:VisualElement name="MainMenuContainer" class="card">
-            <engine:Label text="Drop. Merge. Fill the vault." class="card-text"/>
+            <engine:Label text="Drop coins. Match pairs. Chain combos." class="card-text"/>
             <engine:VisualElement name="LoginButtonsElement" class="stack">
                 <engine:Button name="GuestPlayButton" text="PLAY AS GUEST" class="suika-button button-play"/>
                 <engine:Button name="ConnectAccountButton" text="UNITY SIGN-IN" class="suika-button button-blue"/>

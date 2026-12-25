@@ -20,6 +20,13 @@ namespace SuikaScripts
         [Min(1)] public int FastDropCost = 5;
         [Min(0)] public float FastDropSpeed = 6f;
 
+        [Header("Wombo Combo")]
+        [Tooltip("Merge chain length that starts the coin spray.")] [Min(2)] public int WomboChain = 3;
+        [Min(0.5f)] public float WomboSeconds = 5f;
+        [Tooltip("Time each merge adds while spraying.")] [Min(0)] public float WomboSecondsPerMerge = 0.1f;
+        [Tooltip("Longest a spray can last, bonus time included.")] [Min(0.5f)] public float WomboMaxSeconds = 10f;
+        [Min(1)] public float SprayPerSecond = 30f;
+
         [Header("Prefab Definitions (Order determines tier level)")]
         [Tooltip("Array of prefab definitions. Tier is determined by array index (0-based).")]
         public SuikaPrefabDefinition[] PrefabDefinitions = Array.Empty<SuikaPrefabDefinition>();

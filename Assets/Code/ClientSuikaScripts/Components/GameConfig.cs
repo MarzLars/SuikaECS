@@ -16,6 +16,11 @@ namespace SuikaScripts
         public int PreviewCost;
         public int FastDropCost;
         public float FastDropSpeed;
+        public int WomboChain;
+        public float WomboSeconds;
+        public float WomboSecondsPerMerge;
+        public float WomboMaxSeconds;
+        public float SprayPerSecond;
     }
 
     public struct VaultRun : IComponentData
@@ -29,6 +34,19 @@ namespace SuikaScripts
         public bool Competitive;
         public int Target;
         public int StartFrame;
+        /// <summary>Seconds left in the Wombo Combo spray. Overflow is ignored while above zero.</summary>
+        public float SprayLeft;
+        public float SprayElapsed;
+        public float SprayPending;
+        public int Sprayed;
+    }
+
+    public enum VaultFxKind : byte
+    {
+        Merge,
+        Wombo,
+        Wazoo,
+        Popped
     }
 
     /// <summary>Scored merges waiting for the UI to present them. The UI clears this each frame.</summary>
@@ -39,6 +57,7 @@ namespace SuikaScripts
         public int Amount;
         public byte Tier;
         public byte Chain;
+        public VaultFxKind Kind;
     }
 
     public struct SuikaPopConfigBuffer : IBufferElementData

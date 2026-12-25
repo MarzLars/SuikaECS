@@ -4,19 +4,19 @@ using UnityEngine.UIElements;
 
 namespace Suika.UI
 {
-    /// <summary>Shared palette and shapes. Cyan is reserved for aiming and red for overflow.</summary>
+    /// <summary>Shared palette and shapes. Ivory is reserved for aiming and red for overflow.</summary>
     internal static class VaultTheme
     {
-        public static readonly Color Cream = new Color32(255, 243, 214, 255);
-        public static readonly Color Gold = new Color32(255, 200, 48, 255);
-        public static readonly Color Amber = new Color32(232, 137, 26, 255);
-        public static readonly Color Brown = new Color32(92, 42, 20, 255);
-        public static readonly Color Green = new Color32(92, 196, 52, 255);
-        public static readonly Color Blue = new Color32(58, 110, 214, 255);
-        public static readonly Color Violet = new Color32(140, 74, 200, 255);
-        public static readonly Color Navy = new Color32(22, 32, 74, 255);
+        public static readonly Color Cream = new Color32(255, 252, 233, 255);
+        public static readonly Color Gold = new Color32(255, 209, 0, 255);
+        public static readonly Color Slate = new Color32(38, 49, 73, 255);
+        public static readonly Color Brown = new Color32(12, 11, 20, 255);
+        public static readonly Color Primary = new Color32(255, 207, 8, 255);
+        public static readonly Color Ocean = new Color32(20, 44, 60, 255);
+        public static readonly Color Berry = new Color32(172, 10, 83, 255);
+        public static readonly Color Navy = new Color32(14, 17, 32, 255);
         public static readonly Color Well = new Color32(12, 18, 44, 255);
-        public static readonly Color Aim = new Color32(95, 232, 240, 255);
+        public static readonly Color Aim = new Color32(255, 246, 185, 255);
         public static readonly Color Danger = new Color32(240, 62, 52, 255);
 
         public static Color Shade(Color color, float amount) {
@@ -71,10 +71,11 @@ namespace Suika.UI
             };
         }
 
-        /// <summary>A gold-rimmed card with a thick lower lip.</summary>
+        /// <summary>An ink panel with a thick lower lip.</summary>
         public static VisualElement Plate(Color fill, float radius) {
+            radius = Mathf.Min(radius, 10);
             var plate = Shape(Brown, radius);
-            var rim = Shape(Gold, radius);
+            var rim = Shape(new Color32(0, 222, 228, 255), radius);
             Inset(rim, 0, 0, 0, 6);
             var face = Shape(fill, Mathf.Max(0, radius - 5));
             Inset(face, 5, 5, 5, 11);
@@ -102,24 +103,28 @@ namespace Suika.UI
             s.marginLeft = s.marginRight = s.marginTop = s.marginBottom = 0;
             s.paddingLeft = s.paddingRight = s.paddingTop = s.paddingBottom = 0;
             VaultTheme.Border(this, 0, Color.clear);
-            VaultTheme.Round(this, 20);
-            s.backgroundColor = VaultTheme.Shade(color, -0.5f);
-            face = VaultTheme.Shape(color, 20);
-            VaultTheme.Border(face, 3, VaultTheme.Shade(color, 0.35f));
+            bool primary = color == VaultTheme.Primary;
+            var ink = VaultTheme.Brown;
+            var edge = primary ? VaultTheme.Cream : color == VaultTheme.Berry ?
+                (Color)new Color32(255, 64, 142, 255) : (Color)new Color32(10, 223, 231, 255);
+            VaultTheme.Round(this, 9);
+            s.backgroundColor = primary ? (Color)new Color32(254, 102, 22, 255) : ink;
+            face = VaultTheme.Shape(color, 8);
+            VaultTheme.Border(face, primary ? 4 : 2, edge);
             Sink(false);
             Add(face);
-            var gloss = VaultTheme.Shape(new Color(1, 1, 1, 0.2f), 12);
-            VaultTheme.Inset(gloss, 7, 4, 7, 0);
-            gloss.style.bottom = StyleKeyword.Auto;
-            gloss.style.height = Length.Percent(36);
-            face.Add(gloss);
+            var slash = VaultTheme.Shape(edge, 0);
+            VaultTheme.Box(slash, 8, 5, primary ? 26 : 12, 3);
+            slash.style.rotate = new Rotate(-12);
+            face.Add(slash);
             Caption = new Label(title) { pickingMode = PickingMode.Ignore, enableRichText = false };
             VaultTheme.Inset(Caption, 4, 0, 4, 0);
             Caption.style.unityTextAlign = TextAnchor.MiddleCenter;
             Caption.style.whiteSpace = WhiteSpace.Normal;
             Caption.style.fontSize = fontSize;
-            Caption.style.color = Color.white;
-            VaultTheme.Outline(Caption, 1.5f, VaultTheme.Shade(color, -0.65f));
+            Caption.style.color = primary ? ink : VaultTheme.Cream;
+            Caption.style.unityFontStyleAndWeight = FontStyle.Bold;
+            if (!primary) VaultTheme.Outline(Caption, 1, ink);
             face.Add(Caption);
             // The clickable stops propagation, so listen on the way down.
             RegisterCallback<PointerDownEvent>(_ => Sink(true), TrickleDown.TrickleDown);
@@ -131,72 +136,19 @@ namespace Suika.UI
         void Sink(bool down) => VaultTheme.Inset(face, 0, down ? Lip - 2 : 0, 0, down ? 2 : Lip);
     }
 
-    /// <summary>Evening gradient with slowly turning light rays.</summary>
     internal sealed class VaultSky : VisualElement
     {
-        const float Reach = 2600;
-        const int RayCount = 16;
-        static readonly Color32 Top = new(22, 91, 186, 255);
-        static readonly Color32 Middle = new(24, 181, 201, 255);
-        static readonly Color32 Bottom = new(255, 180, 65, 255);
-        readonly VisualElement rays = new() { pickingMode = PickingMode.Ignore };
-
         public VaultSky() {
             name = "VaultSky";
             pickingMode = PickingMode.Ignore;
             VaultTheme.Inset(this, 0, 0, 0, 0);
-            style.overflow = Overflow.Hidden;
-            generateVisualContent += DrawGradient;
-            rays.style.position = Position.Absolute;
-            rays.style.left = Length.Percent(50);
-            rays.style.top = Length.Percent(24);
-            rays.style.width = rays.style.height = 0;
-            rays.usageHints = UsageHints.DynamicTransform;
-            rays.generateVisualContent += DrawRays;
-            Add(rays);
-            schedule.Execute(() => rays.style.rotate = new Rotate(Time.unscaledTime * 4 % 360)).Every(33);
-        }
-
-        void DrawGradient(MeshGenerationContext context) {
-            var area = contentRect;
-            if (area.width <= 0 || area.height <= 0) return;
-            var mesh = context.Allocate(6, 12);
-            var colors = new[] { Top, Middle, Bottom };
-            var stops = new[] { 0f, 0.55f, 1f };
-            for (int i = 0; i < 3; i++) {
-                float y = area.yMin + area.height * stops[i];
-                mesh.SetNextVertex(new Vertex { position = new Vector3(area.xMin, y, Vertex.nearZ), tint = colors[i] });
-                mesh.SetNextVertex(new Vertex { position = new Vector3(area.xMax, y, Vertex.nearZ), tint = colors[i] });
-            }
-            for (ushort row = 0; row < 4; row += 2) {
-                mesh.SetNextIndex(row);
-                mesh.SetNextIndex((ushort)(row + 1));
-                mesh.SetNextIndex((ushort)(row + 3));
-                mesh.SetNextIndex(row);
-                mesh.SetNextIndex((ushort)(row + 3));
-                mesh.SetNextIndex((ushort)(row + 2));
-            }
-        }
-
-        static void DrawRays(MeshGenerationContext context) {
-            var mesh = context.Allocate(RayCount * 3, RayCount * 3);
-            var core = new Color32(214, 130, 255, 62);
-            var edge = new Color32(255, 170, 120, 0);
-            float step = Mathf.PI * 2 / RayCount;
-            for (int i = 0; i < RayCount; i++) {
-                float from = i * step, to = from + step * 0.5f;
-                mesh.SetNextVertex(new Vertex { position = new Vector3(0, 0, Vertex.nearZ), tint = core });
-                mesh.SetNextVertex(new Vertex {
-                    position = new Vector3(Mathf.Cos(from) * Reach, Mathf.Sin(from) * Reach, Vertex.nearZ), tint = edge
-                });
-                mesh.SetNextVertex(new Vertex {
-                    position = new Vector3(Mathf.Cos(to) * Reach, Mathf.Sin(to) * Reach, Vertex.nearZ), tint = edge
-                });
-                for (int corner = 0; corner < 3; corner++) mesh.SetNextIndex((ushort)(i * 3 + corner));
-            }
+            style.backgroundColor = VaultTheme.Navy;
+            style.backgroundImage = Resources.Load<Texture2D>("PirateCove");
+            style.backgroundSize = new BackgroundSize(BackgroundSizeType.Cover);
+            style.backgroundPositionX = new BackgroundPosition(BackgroundPositionKeyword.Center);
+            style.backgroundPositionY = new BackgroundPosition(BackgroundPositionKeyword.Center);
         }
     }
-
     /// <summary>A bobbing row of all six coins for the boot and login screens.</summary>
     internal sealed class VaultCoins : VisualElement
     {
@@ -226,8 +178,8 @@ namespace Suika.UI
     internal sealed class VaultToken : VisualElement
     {
         static readonly Vector2[] Centers = {
-            new(260, 255), new(766, 255), new(1274, 255),
-            new(258, 765), new(765, 765), new(1274, 765)
+            new(255, 255), new(767, 255), new(1280, 255),
+            new(255, 767), new(767, 767), new(1280, 767)
         };
         int tier = -1;
         float size = -1;
@@ -245,7 +197,7 @@ namespace Suika.UI
             if (tier == nextTier && Mathf.Approximately(size, nextSize)) return;
             tier = nextTier;
             size = nextSize;
-            const float radius = 249;
+            const float radius = 253;
             float zoom = size / (radius * 2);
             style.width = style.height = size;
             VaultTheme.Round(this, size / 2);

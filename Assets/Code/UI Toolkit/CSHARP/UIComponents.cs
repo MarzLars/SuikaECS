@@ -69,6 +69,7 @@ namespace Suika.UI
         public byte ChainDepth;
         public byte Tier;
         public Unity.Mathematics.float3 Position;
+        public bool Wazoo;
     }
 
     public struct SuikaScore : IComponentData

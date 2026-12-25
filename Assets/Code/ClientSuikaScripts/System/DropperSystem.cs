@@ -140,7 +140,7 @@ namespace SuikaScripts
                 ecb.AddComponent(spawnConfigEntity, new DropperSpawnBlocked());
                 ecb.SetComponentEnabled<DropperPreviewReady>(spawnConfigEntity, false);
 
-                state.Dependency = new DropperSpawnParallelJob {
+                var spawn = new DropperSpawnParallelJob {
                     ECB = parallelEcb,
                     TierBufferLookup = _tierBufferLookup,
                     ConfigEntity = spawnConfigEntity,
@@ -149,15 +149,20 @@ namespace SuikaScripts
                     TierCount = config.ValueRO.SpawnTierCount,
                     Speed = SystemAPI.GetSingleton<VaultRun>().FastDrop ? config.ValueRO.FastDropSpeed : 0f,
                     StartSpawnIndex = startSpawnIndex
-                }.Schedule(totalSpawnCount, 64, state.Dependency);
+                };
+                // A normal drop has one item. Record it before end-of-frame playback.
+                if (totalSpawnCount == 1) spawn.Execute(0);
+                else state.Dependency = spawn.Schedule(totalSpawnCount, 64, state.Dependency);
             }
 
-            // 6. Handle stress test auto-spawning (chained correctly).
+            if (!stressTestEnabled) return;
             state.Dependency = new DropperStressTestJob {
                 DeltaTime = deltaTime,
                 ECB = parallelEcb,
                 SortKeyOffset = totalSpawnCount
             }.ScheduleParallel(state.Dependency);
+            // Both stress jobs share the writer and must finish before playback.
+            state.Dependency.Complete();
         }
 
         [BurstCompile]

@@ -8,7 +8,9 @@ namespace Suika.UI
 {
     internal sealed partial class VaultView
     {
-        enum Motion { Spark, Ring, Popup }
+        static readonly Color Spray = new Color32(0, 246, 250, 255);
+        static readonly Color Pink = new Color32(255, 32, 138, 255);
+        enum Motion { Spark, Ring, Popup, Dust }
 
         sealed class Effect
         {
@@ -18,7 +20,8 @@ namespace Suika.UI
             public float Age, Life;
         }
 
-        const int SparkLimit = 90, RingLimit = 10, PopupLimit = 14;
+        const int SparkLimit = 90, RingLimit = 10, PopupLimit = 14, DustLimit = 360;
+        float sprayLeft;
         readonly List<Effect> effects = new();
         VisualElement effectLayer;
         float shake;
@@ -27,6 +30,7 @@ namespace Suika.UI
             effects.Clear();
             effectLayer = null;
             shake = 0;
+            sprayLeft = 0;
         }
 
         void BuildEffects() {
@@ -56,6 +60,19 @@ namespace Suika.UI
             effect.Velocity = velocity;
             effect.Age = 0;
             effect.Life = life;
+            if (kind == Motion.Dust) {
+                effect.Element.style.backgroundColor = Random.value < 0.5f ? Spray : Color.white;
+                effect.Element.style.rotate = new Rotate(45);
+            }
+            if (kind == Motion.Spark) {
+                int ink = Random.Range(0, 3);
+                effect.Element.style.backgroundColor = ink == 0 ? Gold : ink == 1 ? Spray : Pink;
+                effect.Element.style.rotate = new Rotate(Random.Range(0f, 180f));
+            }
+            // Reset pooled effects immediately, before the next animation tick.
+            effect.Element.style.translate = new Translate(position.x, position.y);
+            effect.Element.style.scale = new Scale(Vector3.one * .45f);
+            effect.Element.style.opacity = 1;
             effect.Element.visible = true;
             return effect;
         }
@@ -65,8 +82,11 @@ namespace Suika.UI
             if (kind == Motion.Popup) {
                 var label = new Label { pickingMode = PickingMode.Ignore };
                 label.style.unityTextAlign = TextAnchor.MiddleCenter;
-                Outline(label, 1.5f, Brown);
-                Box(label, -150, -30, 300, 60);
+                label.style.unityFontStyleAndWeight = FontStyle.Bold;
+                label.style.rotate = new Rotate(-9);
+                label.style.whiteSpace = WhiteSpace.NoWrap;
+                Outline(label, 3, Brown);
+                Box(label, -140, -40, 280, 80);
                 element = label;
             }
             else if (kind == Motion.Ring) {
@@ -74,10 +94,14 @@ namespace Suika.UI
                 Border(element, 7, Cream);
                 Box(element, -50, -50, 100, 100);
             }
+            else if (kind == Motion.Dust) {
+                element = Shape(Color.white, 1);
+                Box(element, -5, -5, 10, 10);
+            }
             else {
-                element = Shape(Gold, 6);
-                Border(element, 2, Amber);
-                Box(element, -6, -6, 12, 12);
+                element = Shape(Gold, 1);
+                Border(element, 1, Brown);
+                Box(element, -4, -9, 8, 18);
             }
             element.usageHints = UsageHints.DynamicTransform;
             return element;
@@ -94,10 +118,11 @@ namespace Suika.UI
                 }
                 float t = effect.Age / effect.Life;
                 if (effect.Kind == Motion.Spark) effect.Velocity.y += 900 * step;
+                if (effect.Kind == Motion.Dust) effect.Velocity.y += 320 * step;
                 effect.Position += effect.Velocity * step;
                 float zoom = effect.Kind switch {
                     Motion.Ring => 0.4f + 1.1f * t,
-                    Motion.Popup => Overshoot(t * 4),
+                    Motion.Popup => .45f + .55f * Overshoot(t * 4),
                     _ => 1 - 0.6f * t
                 };
                 var style = effect.Element.style;
@@ -110,11 +135,27 @@ namespace Suika.UI
             field.style.translate = new Translate(Random.Range(-shake, shake), Random.Range(-shake, shake));
         }
 
-        void Popup(string value, int size, Color color, Vector2 position) {
-            if (Spawn(Motion.Popup, PopupLimit, position, new Vector2(0, -52), 0.95f)?.Element is not Label label) return;
-            label.text = value;
-            label.style.fontSize = size;
+        void Combo(int chain, Vector2 spot) {
+            var effect = Spawn(Motion.Popup, PopupLimit, spot, new Vector2(0, -78), 1.05f);
+            if (effect?.Element is not Label label) return;
+            label.BringToFront();
+            label.text = $"COMBO x{chain}";
+            label.style.fontSize = 34;
+            label.style.color = chain >= 3 ? Gold : Spray;
+        }
+
+        void Shout(string text, float y, Color color) {
+            var effect = Spawn(Motion.Popup, PopupLimit, new Vector2(Width / 2, y), new Vector2(0, -30), 1.6f);
+            if (effect?.Element is not Label label) return;
+            label.BringToFront();
+            label.text = text;
+            label.style.fontSize = 52;
             label.style.color = color;
+        }
+
+        void Dust(Vector2 position, int count, float speed) {
+            for (int i = 0; i < count; i++)
+                Spawn(Motion.Dust, DustLimit, position, Random.insideUnitCircle * speed, Random.Range(0.7f, 1.6f));
         }
 
         void Burst(Vector2 position, int count, float speed) {
@@ -128,10 +169,24 @@ namespace Suika.UI
         public void Merge(VaultFx merge) {
             if (effectLayer == null) return;
             var spot = ToFrame(merge.Position.x, merge.Position.y);
+            switch (merge.Kind) {
+                case VaultFxKind.Wombo:
+                    Shout("WOMBO COMBO!", 360, Gold);
+                    shake = 9;
+                    return;
+                case VaultFxKind.Wazoo:
+                    Shout("MONEY WAZOO!", 420, Spray);
+                    for (int i = 0; i < 160; i++)
+                        Dust(new Vector2(Random.Range(0, Width), Random.Range(200, Floor)), 1, 180);
+                    shake = 14;
+                    return;
+                case VaultFxKind.Popped:
+                    Dust(spot, 8 + merge.Tier * 5, 220);
+                    return;
+            }
             Burst(spot, 6 + merge.Tier * 4, 200 + merge.Tier * 60);
             Spawn(Motion.Ring, RingLimit, spot, Vector2.zero, 0.3f);
-            Popup("+" + merge.Amount, 26 + merge.Tier * 3, Gold, spot);
-            if (merge.Chain > 1) Popup($"COMBO x{merge.Chain}", 44, Cream, new Vector2(Width / 2, 330));
+            if (merge.Chain > 1) Combo(merge.Chain, spot);
             if (merge.Tier >= 4) shake = 9;
         }
 

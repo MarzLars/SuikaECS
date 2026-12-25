@@ -15,42 +15,42 @@ MonoBehaviour:
   PrefabDefinitions:
   - Prefab: {fileID: 3600390234102254887, guid: 43bfedfa769fc5a44a523975d42b8f7c, type: 3}
     Shape: 0
-    Scale: 0.2
+    Scale: 0.18
     Color: {r: 1, g: 1, b: 1, a: 1}
     ScoreValue: 1
     BurstOnMerge: 0
     BurstBubbleConfigIndex: 0
   - Prefab: {fileID: 3600390234102254887, guid: 130126c5858bb254cba8f3a37a073581, type: 3}
     Shape: 0
-    Scale: 0.5
+    Scale: 0.425
     Color: {r: 1, g: 1, b: 1, a: 1}
     ScoreValue: 2
     BurstOnMerge: 0
     BurstBubbleConfigIndex: 0
   - Prefab: {fileID: 3600390234102254887, guid: ebc8cfd60e1b8534b842b35497bfaff1, type: 3}
     Shape: 0
-    Scale: 1
+    Scale: 0.85
     Color: {r: 1, g: 1, b: 1, a: 1}
     ScoreValue: 3
     BurstOnMerge: 0
     BurstBubbleConfigIndex: 0
   - Prefab: {fileID: 6209896547553138270, guid: 4c3d6870d6c64dc498a9338e8ff8d9f6, type: 3}
     Shape: 1
-    Scale: 2
+    Scale: 1.7
     Color: {r: 1, g: 1, b: 1, a: 1}
     ScoreValue: 4
     BurstOnMerge: 0
     BurstBubbleConfigIndex: 0
   - Prefab: {fileID: 6209896547553138270, guid: 69972a802a6e72b4ab3953fb392e09b0, type: 3}
     Shape: 1
-    Scale: 3
+    Scale: 2.55
     Color: {r: 1, g: 1, b: 1, a: 1}
     ScoreValue: 5
     BurstOnMerge: 0
     BurstBubbleConfigIndex: 0
   - Prefab: {fileID: 6209896547553138270, guid: b385eab8ad7a62a4f8c105427bdf4f4b, type: 3}
     Shape: 1
-    Scale: 4
+    Scale: 3.4
     Color: {r: 1, g: 1, b: 1, a: 1}
     ScoreValue: 10
     BurstOnMerge: 1

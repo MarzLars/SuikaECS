@@ -10,22 +10,19 @@
 .login-root {
     justify-content: center;
     align-items: center;
-    background-color: rgb(38, 24, 104);
+    background-color: rgb(9, 12, 25);
 }
 
-.logo {
-    color: rgb(255, 200, 48);
-    -unity-text-align: middle-center;
-    -unity-text-outline-width: 7px;
-    -unity-text-outline-color: rgb(92, 42, 20);
-    text-shadow: 0 14px 0 rgb(92, 42, 20);
-    rotate: -4deg;
-    margin: 0;
-    padding: 0;
+.wordmark {
+    width: 88%;
+    max-width: 940px;
+    height: 29%;
+    max-height: 564px;
+    background-image: url("../../../../Resources/MoneyWazoo.png");
+    background-size: contain;
+    background-position: center;
+    background-repeat: no-repeat;
 }
-
-.logo-top { font-size: 170px; }
-.logo-bottom { font-size: 214px; margin-top: -60px; }
 
 .coins {
     height: 158px;
@@ -39,17 +36,17 @@
     max-width: 860px;
     padding: 48px;
     align-items: center;
-    background-color: rgb(22, 32, 74);
-    border-radius: 60px;
-    border-width: 10px;
-    border-bottom-width: 22px;
-    border-color: rgb(255, 200, 48);
-    border-bottom-color: rgb(232, 137, 26);
+    background-color: rgb(14, 17, 32);
+    border-radius: 18px;
+    border-width: 5px;
+    border-bottom-width: 12px;
+    border-color: rgb(0, 222, 228);
+    border-bottom-color: rgb(9, 10, 21);
 }
 
 .card-title {
     font-size: 58px;
-    color: rgb(255, 200, 48);
+    color: rgb(0, 222, 228);
     -unity-text-align: middle-center;
     margin-bottom: 30px;
 }
@@ -84,7 +81,7 @@
     font-size: 48px;
     -unity-text-align: middle-center;
     -unity-text-outline-width: 2px;
-    border-radius: 40px;
+    border-radius: 15px;
     border-width: 5px;
     border-bottom-width: 18px;
     transition-property: scale;
@@ -102,23 +99,25 @@
 .suika-button:disabled { opacity: 0.5; }
 
 .button-play {
-    background-color: rgb(92, 196, 52);
-    border-color: rgb(149, 217, 123);
-    border-bottom-color: rgb(46, 98, 26);
-    -unity-text-outline-color: rgb(32, 69, 18);
+    background-color: rgb(255, 207, 8);
+    color: rgb(12, 11, 20);
+    border-color: rgb(255, 252, 233);
+    border-bottom-color: rgb(254, 102, 22);
+    -unity-font-style: bold;
+    -unity-text-outline-width: 0;
 }
 
 .button-blue {
-    background-color: rgb(58, 110, 214);
-    border-color: rgb(127, 161, 228);
-    border-bottom-color: rgb(29, 55, 107);
+    background-color: rgb(20, 44, 60);
+    border-color: rgb(10, 223, 231);
+    border-bottom-color: rgb(8, 12, 23);
     -unity-text-outline-color: rgb(20, 38, 75);
 }
 
 .button-violet {
-    background-color: rgb(140, 74, 200);
-    border-color: rgb(180, 137, 219);
-    border-bottom-color: rgb(70, 37, 100);
+    background-color: rgb(172, 10, 83);
+    border-color: rgb(255, 64, 142);
+    border-bottom-color: rgb(9, 10, 21);
     -unity-text-outline-color: rgb(49, 26, 70);
 }
 

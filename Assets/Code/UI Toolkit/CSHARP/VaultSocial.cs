@@ -99,7 +99,7 @@ namespace Suika.UI
         }
 
         static Button Row(ScrollView list, string title, Action action) {
-            var button = new VaultButton(action, title, Blue, 19);
+            var button = new VaultButton(action, title, Ocean, 19);
             button.style.height = 60;
             button.style.flexShrink = 0;
             button.style.marginBottom = 8;

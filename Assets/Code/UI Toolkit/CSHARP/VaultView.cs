@@ -424,7 +424,9 @@ namespace Suika.UI
             }
             var token = tokens[used++];
             token.visible = true;
-            token.Face(item.Tier, size);
+            // Give each non-mergeable burst piece a stable face as the UI pool cycles.
+            int face = item.CanMerge != 0 ? item.Tier : (entity.Index % 5 == 0 ? 2 : 5);
+            token.Face(face, size);
             if (!births.TryGetValue(entity, out float born)) births[entity] = born = Time.unscaledTime;
             // Only merged coins pop in, so a dropped coin never appears to change size.
             float zoom = item.ChainDepth == 0 ? 1 : 0.6f + 0.4f * Overshoot((Time.unscaledTime - born) / 0.28f);

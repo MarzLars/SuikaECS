@@ -136,9 +136,9 @@ namespace Suika.UI
     {
         const float Reach = 2600;
         const int RayCount = 16;
-        static readonly Color32 Top = new(38, 24, 104, 255);
-        static readonly Color32 Middle = new(122, 48, 158, 255);
-        static readonly Color32 Bottom = new(240, 130, 52, 255);
+        static readonly Color32 Top = new(22, 91, 186, 255);
+        static readonly Color32 Middle = new(24, 181, 201, 255);
+        static readonly Color32 Bottom = new(255, 180, 65, 255);
         readonly VisualElement rays = new() { pickingMode = PickingMode.Ignore };
 
         public VaultSky() {
@@ -226,8 +226,8 @@ namespace Suika.UI
     internal sealed class VaultToken : VisualElement
     {
         static readonly Vector2[] Centers = {
-            new(262, 249), new(766, 249), new(1272, 249),
-            new(260, 758), new(764, 758), new(1271, 758)
+            new(260, 255), new(766, 255), new(1274, 255),
+            new(258, 765), new(765, 765), new(1274, 765)
         };
         int tier = -1;
         float size = -1;
@@ -245,7 +245,7 @@ namespace Suika.UI
             if (tier == nextTier && Mathf.Approximately(size, nextSize)) return;
             tier = nextTier;
             size = nextSize;
-            float radius = tier < 3 ? 231 : 239;
+            const float radius = 249;
             float zoom = size / (radius * 2);
             style.width = style.height = size;
             VaultTheme.Round(this, size / 2);

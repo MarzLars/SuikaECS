@@ -66,6 +66,11 @@ namespace Suika.Scripts.Login_and_AccountManagement
                 return false;
             }
 
+            var login = m_Root.Q<VisualElement>("LoginScreenRoot");
+            if (login != null) {
+                login.style.backgroundImage = Resources.Load<Texture2D>("NightVault");
+                login.style.backgroundSize = new BackgroundSize(BackgroundSizeType.Contain);
+            }
             m_MainMenuContainer = m_Root.Q<VisualElement>("MainMenuContainer");
             if (m_MainMenuContainer == null)
             {

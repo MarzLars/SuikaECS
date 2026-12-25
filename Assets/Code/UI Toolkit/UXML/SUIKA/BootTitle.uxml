@@ -4,7 +4,7 @@
         <engine:VisualElement class="boot-title-backdrop" style="align-self: center;"/>
         <engine:VisualElement class="boot-title-content" style="font-size: initial; align-self: center;">
             <engine:Label name="BootTitleLabel" text="MONEY WAZOO" class="boot-title-label" style="-unity-font-definition: url(&quot;project://database/Assets/Art/Fonts/Satoshi-Black.otf?fileID=12800000&amp;guid=79f0df249fa55324b8f777e4c8b7bc7c&amp;type=3#Satoshi-Black&quot;); font-size: initial;"/>
-            <engine:Label name="BootSubtitleLabel" text="Login. Merge. Win!" class="boot-subtitle-label" style="-unity-font-style: italic; -unity-font-definition: initial; font-size: initial;"/>
+            <engine:Label name="BootSubtitleLabel" text="N I G H T   V A U L T" class="boot-subtitle-label" style="-unity-font-style: italic; -unity-font-definition: initial; font-size: initial;"/>
         </engine:VisualElement>
     </engine:VisualElement>
 </engine:UXML>

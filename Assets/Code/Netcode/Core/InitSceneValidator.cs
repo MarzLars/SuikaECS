@@ -24,6 +24,11 @@ namespace Suika.Scripts.Core
                 return;
             }
             
+            // Unity Test Framework temporarily inserts its own startup scene into build settings.
+#if UNITY_EDITOR
+            if (SceneManager.GetActiveScene().name.StartsWith("InitTestScene", System.StringComparison.Ordinal))
+                return;
+#endif
             if (SceneManager.GetActiveScene().buildIndex > k_InitIndex)
             { 
                 Debug.LogError(string.Format(k_ErrorMessage, SceneManager.GetActiveScene().name));

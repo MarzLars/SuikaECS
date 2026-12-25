@@ -5,9 +5,9 @@
             <engine:Label text="MONEY WAZOO" style="font-size: 54px; color: rgb(243, 156, 18); -unity-font-style: bold; margin-bottom: 40px; -unity-text-align: center;"/>
             <engine:VisualElement name="LoginButtonsElement" style="width: 100%; align-items: center; margin-bottom: 20px;">
                 <engine:Button name="GuestPlayButton" text="PLAY ANONYMOUS" class="suika-button" style="width: 100%; height: 80px; margin-bottom: 15px;"/>
-                <engine:Button name="ConnectAccountButton" text="UNITY ACCOUNT" class="suika-button" style="width: 100%; height: 80px; background-color: rgb(41, 128, 185);"/>
+                <engine:Button name="ConnectAccountButton" text="UNITY ACCOUNT" class="suika-button" style="width: 100%; height: 80px; background-color: rgb(32, 68, 87);"/>
             </engine:VisualElement>
-            <engine:Button name="SignUpInfoButton" text="PLAY OFFLINE" class="suika-button" style="min-width: 120px; min-height: 44px; height: 44px; font-size: 16px; background-color: rgba(255, 255, 255, 0.1); border-radius: 22px; margin-top: 10px;"/>
+            <engine:Button name="SignUpInfoButton" text="PLAY OFFLINE" class="suika-button" style="min-width: 120px; min-height: 44px; height: 72px; font-size: 25px; background-color: rgba(255, 255, 255, 0.1); border-radius: 22px; margin-top: 10px;"/>
             <engine:VisualElement name="SignUpInfoPopUp" style="position: absolute; width: 440px; padding: 30px; border-radius: 15px; background-color: rgba(19, 24, 38, 0.98); border-width: 1px; border-color: rgb(243, 156, 18); justify-content: center; align-items: center; display: none; top: 50px;">
                 <engine:Label text="ABOUT ACCOUNT SYNC" style="font-size: 24px; color: rgb(243, 156, 18); -unity-font-style: bold; margin-bottom: 15px;"/>
                 <engine:Label text="Connecting your social account allows you to securely save your progress in the cloud and compete on the global high score leaderboards!" style="font-size: 16px; color: white; -unity-text-align: center; margin-bottom: 20px; white-space: normal;"/>

@@ -1,4 +1,4 @@
-﻿using Unity.Burst;
+using Unity.Burst;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Jobs;
@@ -16,18 +16,15 @@ namespace SuikaScripts
         public const byte SphereMaxTier = 2;
         public const byte CylinderMinTier = 3;
         public const byte CylinderMaxTier = 5;
-        const uint SeedWeight = 31u;
-        const uint SpawnIndexWeight = 17u;
-
-        public static byte GetTier(uint seed, int spawnIndex) {
-            uint safeSeed = seed == 0 ?
-                DefaultSeed :
-                seed;
-            var safeSpawnIndex = (uint)math.max(spawnIndex, 0);
-            const uint range = SphereMaxTier + 1;
-
-            uint mixed = safeSeed * SeedWeight + safeSpawnIndex * SpawnIndexWeight;
-            return (byte)(MinTier + mixed % range);
+        public static byte GetTier(uint seed, int spawnIndex, int count = 3) {
+            // Counter-based lookup allows preview and replay without mutable random state.
+            unchecked {
+                uint value = (seed == 0 ? DefaultSeed : seed) + 0x9e3779b9u * (uint)(spawnIndex + 1);
+                value = (value ^ (value >> 16)) * 0x85ebca6bu;
+                value = (value ^ (value >> 13)) * 0xc2b2ae35u;
+                value ^= value >> 16;
+                return (byte)(value % (uint)math.max(1, count));
+            }
         }
 
         public static byte PromoteTier(byte tier, byte maxTier) {
@@ -79,7 +76,7 @@ namespace SuikaScripts
             state.RequireForUpdate<SuikaGameConfig>();
             state.RequireForUpdate<SuikaPrefabTierBuffer>();
             state.RequireForUpdate<DropperSpawnPoint>();
-            state.RequireForUpdate<BeginSimulationEntityCommandBufferSystem.Singleton>();
+            state.RequireForUpdate<EndSimulationEntityCommandBufferSystem.Singleton>();
 
             _tierBufferLookup = state.GetBufferLookup<SuikaPrefabTierBuffer>(true);
             _spawnPointLookup = state.GetComponentLookup<DropperSpawnPoint>(true);
@@ -87,8 +84,10 @@ namespace SuikaScripts
 
         [BurstCompile]
         public void OnUpdate(ref SystemState state) {
+            if (SystemAPI.GetSingleton<Suika.UI.SuikaGameState>().State != Suika.UI.GameState.Playing)
+                return;
             float deltaTime = SystemAPI.Time.DeltaTime;
-            var ecbSingleton = SystemAPI.GetSingleton<BeginSimulationEntityCommandBufferSystem.Singleton>();
+            var ecbSingleton = SystemAPI.GetSingleton<EndSimulationEntityCommandBufferSystem.Singleton>();
             var ecb = ecbSingleton.CreateCommandBuffer(state.WorldUnmanaged);
 
             // 1. Update lookups and get config.
@@ -147,6 +146,8 @@ namespace SuikaScripts
                     ConfigEntity = spawnConfigEntity,
                     DropperPosition = dropperPosition,
                     Seed = seed,
+                    TierCount = config.ValueRO.SpawnTierCount,
+                    Speed = SystemAPI.GetSingleton<VaultRun>().FastDrop ? config.ValueRO.FastDropSpeed : 0f,
                     StartSpawnIndex = startSpawnIndex
                 }.Schedule(totalSpawnCount, 64, state.Dependency);
             }
@@ -188,11 +189,13 @@ namespace SuikaScripts
             public Entity ConfigEntity;
             public float3 DropperPosition;
             public uint Seed;
+            public int TierCount;
+            public float Speed;
             public int StartSpawnIndex;
 
             public void Execute(int index) {
                 int currentSpawnIndex = StartSpawnIndex + index;
-                byte tier = DropperSpawnSequenceService.GetTier(Seed, currentSpawnIndex);
+                byte tier = DropperSpawnSequenceService.GetTier(Seed, currentSpawnIndex, TierCount);
                 float sphereScale = DropperSpawnSequenceService.GetScale(tier);
                 var cylinderScaleXY = 1f;
 
@@ -235,6 +238,11 @@ namespace SuikaScripts
                     SpawnIndex = currentSpawnIndex,
                     CanMerge = 1
                 });
+
+                if (Speed > 0)
+                    ECB.SetComponent(index, spawnedItem, new Unity.Physics.PhysicsVelocity {
+                        Linear = new float3(0, -Speed, 0)
+                    });
 
                 // Mark spawned item as awaiting first collision so spawning remains blocked
                 ECB.AddComponent(index, spawnedItem, new DroppedAwaitCollision { OwnerConfigEntity = ConfigEntity });

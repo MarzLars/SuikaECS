@@ -66,6 +66,7 @@ namespace Suika.UI
     public struct ScoreEvent : IComponentData
     {
         public int Amount;
+        public byte ChainDepth;
     }
 
     public struct SuikaScore : IComponentData

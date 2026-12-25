@@ -1,0 +1,25 @@
+<!-- Auto generated alongside 'Unity.Physics.Custom.gen.csproj'. Do not edit. -->
+<Project>
+  <ItemGroup>
+    <Analyzer Include="$(SolutionDir)Library/PackageCache/com.unity.entities@09ca2faf6b41/Unity.Entities/SourceGenerators/Common.dll" />
+    <Analyzer Include="$(SolutionDir)Library/PackageCache/com.unity.entities@09ca2faf6b41/Unity.Entities/SourceGenerators/JobEntityGenerator.dll" />
+    <Analyzer Include="$(SolutionDir)Library/PackageCache/com.unity.entities@09ca2faf6b41/Unity.Entities/SourceGenerators/SystemGenerator.Common.dll" />
+    <Analyzer Include="$(SolutionDir)Library/PackageCache/com.unity.entities@09ca2faf6b41/Unity.Entities/SourceGenerators/SystemGenerator.SystemAPI.Query.dll" />
+    <Analyzer Include="$(SolutionDir)Library/PackageCache/com.unity.entities@09ca2faf6b41/Unity.Entities/SourceGenerators/SystemGenerator.SystemAPI.QueryBuilder.dll" />
+    <Analyzer Include="$(SolutionDir)Library/PackageCache/com.unity.entities@09ca2faf6b41/Unity.Entities/SourceGenerators/SystemGenerator.SystemAPI.dll" />
+    <Analyzer Include="$(SolutionDir)Library/PackageCache/com.unity.entities@09ca2faf6b41/Unity.Entities/SourceGenerators/SystemGenerator.dll" />
+    <Analyzer Include="$(SolutionDir)Library/PackageCache/com.unity.entities@09ca2faf6b41/Unity.Entities/SourceGenerators/Unity.Entities.Analyzer.CodeFixes.dll" />
+    <Analyzer Include="$(SolutionDir)Library/PackageCache/com.unity.entities@09ca2faf6b41/Unity.Entities/SourceGenerators/Unity.Entities.Analyzer.dll" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(AssemblyName)' == 'Unity.Physics.Custom'">
+    <AdditionalFiles Include="$(SolutionDir)Library/PackageCache/com.unity.project-auditor-rules@2f33d3d821e1/RoslynAnalyzers/APIMigration.ProjectAuditorRules.Analyzers.additionalfile" />
+    <AdditionalFiles Include="$(SolutionDir)Library/PackageCache/com.unity.project-auditor-rules@2f33d3d821e1/RoslynAnalyzers/BannedMonoBehaviourMethods.ProjectAuditorRules.Analyzers.additionalfile" />
+    <AdditionalFiles Include="$(SolutionDir)Library/PackageCache/com.unity.project-auditor-rules@2f33d3d821e1/RoslynAnalyzers/BannedNamespaces.ProjectAuditorRules.Analyzers.additionalfile" />
+    <AdditionalFiles Include="$(SolutionDir)Library/PackageCache/com.unity.project-auditor-rules@2f33d3d821e1/RoslynAnalyzers/BannedTypes.ProjectAuditorRules.Analyzers.additionalfile" />
+    <AdditionalFiles Include="$(SolutionDir)Library/PackageCache/com.unity.project-auditor-rules@2f33d3d821e1/RoslynAnalyzers/KnownAllocatingMethods.ProjectAuditorRules.Analyzers.additionalfile" />
+    <AdditionalFiles Include="$(SolutionDir)Library/PackageCache/com.unity.project-auditor-rules@2f33d3d821e1/RoslynAnalyzers/KnownAllocatingProperties.ProjectAuditorRules.Analyzers.additionalfile" />
+    <AdditionalFiles Include="$(SolutionDir)Library/PackageCache/com.unity.project-auditor-rules@2f33d3d821e1/RoslynAnalyzers/KnownStringProperties.ProjectAuditorRules.Analyzers.additionalfile" />
+    <AdditionalFiles Include="$(SolutionDir)Library/PackageCache/com.unity.project-auditor-rules@2f33d3d821e1/RoslynAnalyzers/ObsoleteDatabase.ProjectAuditorRules.Analyzers.additionalfile" />
+    <AdditionalFiles Include="$(SolutionDir)Library/PackageCache/com.unity.project-auditor-rules@2f33d3d821e1/RoslynAnalyzers/SlowAPIs.ProjectAuditorRules.Analyzers.additionalfile" />
+  </ItemGroup>
+</Project>

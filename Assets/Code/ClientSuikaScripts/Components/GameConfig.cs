@@ -8,6 +8,27 @@ namespace SuikaScripts
     {
         public uint Seed;
         public int NextSpawnIndex;
+        public int RulesVersion;
+        public int SpawnTierCount;
+        public int DropPoints;
+        public int BadgeCombos;
+        public int ShardsPerCombo;
+        public int PreviewCost;
+        public int FastDropCost;
+        public float FastDropSpeed;
+    }
+
+    public struct VaultRun : IComponentData
+    {
+        public int Drops;
+        public int Merges;
+        public int Combos;
+        public int CashOut;
+        public bool FastDrop;
+        public bool Preview;
+        public bool Competitive;
+        public int Target;
+        public int StartFrame;
     }
 
     public struct SuikaPopConfigBuffer : IBufferElementData
@@ -45,6 +66,7 @@ namespace SuikaScripts
         public float Scale;
         public float4 Color;
         public int ScoreValue;
+        public int CashOutValue;
         public byte BurstOnMerge;
         public int BurstConfigIndex;
     }

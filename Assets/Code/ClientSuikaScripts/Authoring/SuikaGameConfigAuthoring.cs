@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Suika.UI;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -29,7 +29,21 @@ namespace SuikaScripts
             void BakeFromConfigData(Entity entity, SuikaGameConfigAuthoring authoring) {
                 var configData = authoring.configData;
 
+                DependsOn(configData);
+                var tiers = configData.PrefabDefinitions;
+                if (tiers.Length != 6 || Array.Exists(tiers, tier => tier == null || !tier.Prefab || tier.Scale <= 0))
+                    throw new InvalidOperationException("Night Vault needs six ordered, positive-size item prefabs.");
+
+                AddComponent(entity, new VaultRun());
                 AddComponent(entity, new SuikaGameConfig {
+                    RulesVersion = configData.RulesVersion,
+                    SpawnTierCount = Mathf.Clamp(configData.SpawnTierCount, 1, 3),
+                    DropPoints = configData.DropPoints,
+                    BadgeCombos = configData.BadgeCombos,
+                    ShardsPerCombo = configData.ShardsPerCombo,
+                    PreviewCost = configData.PreviewCost,
+                    FastDropCost = configData.FastDropCost,
+                    FastDropSpeed = configData.FastDropSpeed,
                     Seed = authoring.seed,
                     NextSpawnIndex = 0
                 });
@@ -69,6 +83,7 @@ namespace SuikaScripts
                         Scale = prefabDef.Scale,
                         Color = new float4(prefabDef.Color.r, prefabDef.Color.g, prefabDef.Color.b, prefabDef.Color.a),
                         ScoreValue = prefabDef.ScoreValue,
+                        CashOutValue = prefabDef.CashOutValue > 0 ? prefabDef.CashOutValue : prefabDef.ScoreValue,
                         BurstOnMerge = prefabDef.BurstOnMerge ?
                             (byte)1 :
                             (byte)0,

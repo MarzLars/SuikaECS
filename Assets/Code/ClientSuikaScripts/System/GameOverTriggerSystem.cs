@@ -83,7 +83,9 @@ namespace SuikaScripts
                 Entity entity,
                 [ChunkIndexInQuery] int chunkIndex,
                 in LocalTransform transform,
-                in PhysicsCollider collider) {
+                in PhysicsCollider collider,
+                in SuikaItem item) {
+                if (item.CanMerge == 0) return;
                 if (!ColorLookup.HasComponent(entity))
                     return;
 
@@ -100,7 +102,6 @@ namespace SuikaScripts
                     triggerTransform.Scale);
 
                 float triggerBottomY = triggerAabb.Min.y + triggerSettings.BottomSegmentOffsetY;
-                float triggerTopY = triggerAabb.Max.y;
                 float warningDuration = math.max(0.1f, triggerSettings.WarningDurationSeconds);
                 float flashFrequency = math.max(0.1f, triggerSettings.FlashFrequencyHz);
 
@@ -108,7 +109,7 @@ namespace SuikaScripts
                     new RigidTransform(transform.Rotation, transform.Position),
                     transform.Scale);
 
-                bool isInTrigger = itemAabb.Max.y > triggerBottomY && itemAabb.Min.y < triggerTopY;
+                bool isInTrigger = itemAabb.Max.y > triggerBottomY;
 
                 if (!isInTrigger) {
                     if (!WarningLookup.HasComponent(entity)) return;

@@ -23,7 +23,7 @@
 }
 
 .boot-title-label {
-    color: white;
+    color: #ffb641;
     -unity-font-style: bold;
     -unity-text-align: middle-center;
     margin-bottom: 14px;

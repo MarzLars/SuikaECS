@@ -1,4 +1,4 @@
-﻿using Suika.UI;
+using Suika.UI;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Entities;
@@ -71,6 +71,8 @@ namespace SuikaScripts
 
         [BurstCompile]
         public void OnUpdate(ref SystemState state) {
+            if (SystemAPI.GetSingleton<SuikaGameState>().State != GameState.Playing)
+                return;
             if (!SystemAPI.TryGetSingleton<SimulationSingleton>(out var simulationSingleton))
                 return;
 
@@ -173,14 +175,14 @@ namespace SuikaScripts
                     if (currentTierDefinition.Shape != first.Shape)
                         continue;
 
+                    // The more recently dropped item carries the active chain through promotions.
+                    var origin = first.SpawnIndex >= second.SpawnIndex ? first : second;
+                    byte depth = (byte)(origin.ChainDepth + 1);
                     bool shouldBurst = currentTierDefinition.BurstOnMerge != 0;
 
                     if (shouldBurst) {
                         ReleaseDropGate(mergeEvent.EntityA);
                         ReleaseDropGate(mergeEvent.EntityB);
-
-                        ECB.AddComponent(0, ECB.CreateEntity(0),
-                            new ScoreEvent { Amount = currentTierDefinition.ScoreValue });
 
                         if (!TryGetBurstConfig(burstBuffer, currentTierDefinition.BurstConfigIndex,
                                 out var selectedBurstConfig))
@@ -197,6 +199,8 @@ namespace SuikaScripts
                                 currentTierDefinition))
                             continue;
 
+                        ECB.AddComponent(0, ECB.CreateEntity(0),
+                            new ScoreEvent { Amount = currentTierDefinition.ScoreValue, ChainDepth = depth });
                         consumed.Add(mergeEvent.EntityA);
                         consumed.Add(mergeEvent.EntityB);
 
@@ -211,34 +215,14 @@ namespace SuikaScripts
                         continue;
                     }
 
-                    byte nextShape = first.Shape;
-                    byte nextTier;
-                    if (first.Shape == DropperSpawnSequenceService.SphereShape) {
-                        if (first.Tier >= DropperSpawnSequenceService.SphereMaxTier) {
-                            nextShape = DropperSpawnSequenceService.CylinderShape;
-                            nextTier = DropperSpawnSequenceService.CylinderMinTier;
-                        }
-                        else {
-                            nextTier = DropperSpawnSequenceService.PromoteTier(first.Tier,
-                                DropperSpawnSequenceService.SphereMaxTier);
-                        }
-                    }
-                    else {
-                        if (first.Tier >= DropperSpawnSequenceService.CylinderMaxTier)
-                            continue;
-
-                        nextTier = DropperSpawnSequenceService.PromoteTier(first.Tier,
-                            DropperSpawnSequenceService.CylinderMaxTier);
-                    }
-
+                    byte nextTier = (byte)(first.Tier + 1);
                     if (!DropperSpawnSequenceService.TryGetTierDefinition(tierBuffer, nextTier,
                             out var nextTierDefinition))
                         continue;
 
-                    if (nextTierDefinition.Shape != nextShape)
-                        continue;
+                    byte nextShape = nextTierDefinition.Shape;
 
-                    ECB.AddComponent(0, ECB.CreateEntity(0), new ScoreEvent { Amount = nextTierDefinition.ScoreValue });
+                    ECB.AddComponent(0, ECB.CreateEntity(0), new ScoreEvent { Amount = nextTierDefinition.ScoreValue, ChainDepth = depth });
 
                     var resultPrefab = nextTierDefinition.PrefabEntity;
                     if (resultPrefab == Entity.Null)
@@ -285,7 +269,8 @@ namespace SuikaScripts
                     ECB.SetComponent(0, mergedEntity, new SuikaItem {
                         Tier = nextTier,
                         Shape = nextShape,
-                        SpawnIndex = math.min(first.SpawnIndex, second.SpawnIndex),
+                        SpawnIndex = origin.SpawnIndex,
+                        ChainDepth = depth,
                         CanMerge = 1
                     });
 

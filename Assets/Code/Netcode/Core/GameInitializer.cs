@@ -60,6 +60,13 @@ namespace Suika.Scripts.Core
             {
                 await InitializeUnityServices();
 
+                if (UnityServices.State != ServicesInitializationState.Initialized)
+                {
+                    if (m_BootTitleDocument) m_BootTitleDocument.enabled = false;
+                    SceneManager.LoadScene("MergeGame");
+                    return;
+                }
+
                 if (m_DeleteAccountOnStart)
                     await DeleteAccountAsync();
                 
@@ -113,6 +120,11 @@ namespace Suika.Scripts.Core
 
             m_BootTitleRoot.Clear();
             m_BootTitleTemplate.CloneTree(m_BootTitleRoot);
+            var backdrop = m_BootTitleRoot.Q<VisualElement>(className: "boot-title-backdrop");
+            if (backdrop != null) {
+                backdrop.style.backgroundImage = Resources.Load<Texture2D>("NightVault");
+                backdrop.style.backgroundSize = new BackgroundSize(BackgroundSizeType.Contain);
+            }
 
             m_BootTitleLabel = m_BootTitleRoot.Q<Label>("BootTitleLabel");
             m_BootSubtitleLabel = m_BootTitleRoot.Q<Label>("BootSubtitleLabel");

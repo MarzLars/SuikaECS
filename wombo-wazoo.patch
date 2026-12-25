@@ -1,0 +1,378 @@
+--- a/Assets/Code/ClientSuikaScripts/Authoring/SuikaGameConfigAuthoring.cs
++++ b/Assets/Code/ClientSuikaScripts/Authoring/SuikaGameConfigAuthoring.cs
+@@ -45,6 +45,11 @@
+                     PreviewCost = configData.PreviewCost,
+                     FastDropCost = configData.FastDropCost,
+                     FastDropSpeed = configData.FastDropSpeed,
++                    WomboChain = Mathf.Max(2, configData.WomboChain),
++                    WomboSeconds = configData.WomboSeconds,
++                    WomboSecondsPerMerge = configData.WomboSecondsPerMerge,
++                    WomboMaxSeconds = Mathf.Max(configData.WomboSeconds, configData.WomboMaxSeconds),
++                    SprayPerSecond = configData.SprayPerSecond,
+                     Seed = authoring.seed,
+                     NextSpawnIndex = 0
+                 });
+--- a/Assets/Code/ClientSuikaScripts/Components/GameConfig.cs
++++ b/Assets/Code/ClientSuikaScripts/Components/GameConfig.cs
+@@ -16,6 +16,11 @@
+         public int PreviewCost;
+         public int FastDropCost;
+         public float FastDropSpeed;
++        public int WomboChain;
++        public float WomboSeconds;
++        public float WomboSecondsPerMerge;
++        public float WomboMaxSeconds;
++        public float SprayPerSecond;
+     }
+ 
+     public struct VaultRun : IComponentData
+@@ -29,6 +34,19 @@
+         public bool Competitive;
+         public int Target;
+         public int StartFrame;
++        /// <summary>Seconds left in the Wombo Combo spray. Overflow is ignored while above zero.</summary>
++        public float SprayLeft;
++        public float SprayElapsed;
++        public float SprayPending;
++        public int Sprayed;
++    }
++
++    public enum VaultFxKind : byte
++    {
++        Merge,
++        Wombo,
++        Wazoo,
++        Popped
+     }
+ 
+     /// <summary>Scored merges waiting for the UI to present them. The UI clears this each frame.</summary>
+@@ -39,6 +57,7 @@
+         public int Amount;
+         public byte Tier;
+         public byte Chain;
++        public VaultFxKind Kind;
+     }
+ 
+     public struct SuikaPopConfigBuffer : IBufferElementData
+--- a/Assets/Code/ClientSuikaScripts/ScriptableObjects/SuikaGameConfigData.cs
++++ b/Assets/Code/ClientSuikaScripts/ScriptableObjects/SuikaGameConfigData.cs
+@@ -20,6 +20,13 @@
+         [Min(1)] public int FastDropCost = 5;
+         [Min(0)] public float FastDropSpeed = 6f;
+ 
++        [Header("Wombo Combo")]
++        [Tooltip("Merge chain length that starts the coin spray.")] [Min(2)] public int WomboChain = 3;
++        [Min(0.5f)] public float WomboSeconds = 5f;
++        [Tooltip("Time each merge adds while spraying.")] [Min(0)] public float WomboSecondsPerMerge = 0.1f;
++        [Tooltip("Longest a spray can last, bonus time included.")] [Min(0.5f)] public float WomboMaxSeconds = 10f;
++        [Min(1)] public float SprayPerSecond = 30f;
++
+         [Header("Prefab Definitions (Order determines tier level)")]
+         [Tooltip("Array of prefab definitions. Tier is determined by array index (0-based).")]
+         public SuikaPrefabDefinition[] PrefabDefinitions = Array.Empty<SuikaPrefabDefinition>();
+--- a/Assets/Code/ClientSuikaScripts/System/DropperInputSystem.cs
++++ b/Assets/Code/ClientSuikaScripts/System/DropperInputSystem.cs
+@@ -39,6 +39,9 @@
+             if (!drop && !GameInput.DropPressedThisFrame())
+                 return;
+ 
++            if (SystemAPI.GetSingleton<VaultRun>().SprayLeft > 0f)
++                return;
++
+             var configEntity = SystemAPI.GetSingletonEntity<SuikaGameConfig>();
+             if (SystemAPI.HasComponent<DropperInitialSpawnRequest>(configEntity))
+                 return;
+--- a/Assets/Code/ClientSuikaScripts/System/GameOverTriggerSystem.cs
++++ b/Assets/Code/ClientSuikaScripts/System/GameOverTriggerSystem.cs
+@@ -50,6 +50,7 @@
+                 ECB = ecb.AsParallelWriter(),
+                 TriggerEntity = triggerEntity,
+                 DeltaTime = SystemAPI.Time.DeltaTime,
++                Immune = SystemAPI.TryGetSingleton<VaultRun>(out var run) && run.SprayLeft > 0f,
+                 TriggerLookup = SystemAPI.GetComponentLookup<SuikaGameOverTrigger>(true),
+                 TriggerTransformLookup = SystemAPI.GetComponentLookup<LocalTransform>(true),
+                 TriggerColliderLookup = SystemAPI.GetComponentLookup<PhysicsCollider>(true),
+@@ -70,6 +71,7 @@
+             public EntityCommandBuffer.ParallelWriter ECB;
+             public Entity TriggerEntity;
+             public float DeltaTime;
++            public bool Immune;
+             [ReadOnly] public ComponentLookup<SuikaGameOverTrigger> TriggerLookup;
+             [ReadOnly] public ComponentLookup<LocalTransform> TriggerTransformLookup;
+             [ReadOnly] public ComponentLookup<PhysicsCollider> TriggerColliderLookup;
+@@ -109,7 +111,8 @@
+                     new RigidTransform(transform.Rotation, transform.Position),
+                     transform.Scale);
+ 
+-                bool isInTrigger = itemAabb.Max.y > triggerBottomY;
++                // Overflow only once the whole item is above the line; touching or crossing it is fine.
++                bool isInTrigger = !Immune && itemAabb.Min.y > triggerBottomY;
+ 
+                 if (!isInTrigger) {
+                     if (!WarningLookup.HasComponent(entity)) return;
+--- a/Assets/Code/ClientSuikaScripts/System/SuikaMergeSystem.cs
++++ b/Assets/Code/ClientSuikaScripts/System/SuikaMergeSystem.cs
+@@ -202,7 +202,7 @@
+                         ECB.AddComponent(0, ECB.CreateEntity(0),
+                             new ScoreEvent {
+                                 Amount = currentTierDefinition.ScoreValue, ChainDepth = depth,
+-                                Tier = first.Tier, Position = mergedPosition
++                                Tier = first.Tier, Position = mergedPosition, Wazoo = true
+                             });
+                         consumed.Add(mergeEvent.EntityA);
+                         consumed.Add(mergeEvent.EntityB);
+--- a/Assets/Code/ClientSuikaScripts/System/VaultSimulation.cs
++++ b/Assets/Code/ClientSuikaScripts/System/VaultSimulation.cs
+@@ -1,5 +1,7 @@
+ using Unity.Burst;
++using Unity.Collections;
+ using Unity.Entities;
++using Unity.Mathematics;
+ using Unity.Physics;
+ using Unity.Physics.Systems;
+ using Unity.Transforms;
+@@ -46,6 +48,7 @@
+             var commands = SystemAPI.GetSingleton<EndSimulationEntityCommandBufferSystem.Singleton>()
+                 .CreateCommandBuffer(state.WorldUnmanaged);
+             var effects = SystemAPI.GetSingletonBuffer<VaultFx>();
++            bool wazoo = false;
+             foreach (var (gain, entity) in SystemAPI.Query<ScoreEvent>().WithEntityAccess()) {
+                 commands.DestroyEntity(entity);
+                 if (!playing) continue;
+@@ -55,12 +58,102 @@
+                     Position = gain.Position, Amount = gain.Amount, Tier = gain.Tier, Chain = gain.ChainDepth
+                 });
+                 if (gain.ChainDepth == 2) run.Combos++;
++
++                wazoo |= gain.Wazoo;
++                if (run.SprayLeft > 0f) {
++                    // Merges keep the spray going, up to the configured maximum.
++                    run.SprayLeft = math.min(run.SprayLeft + config.WomboSecondsPerMerge,
++                        config.WomboMaxSeconds - run.SprayElapsed);
++                }
++                else if (gain.ChainDepth >= config.WomboChain) {
++                    run.SprayLeft = config.WomboSeconds;
++                    run.SprayElapsed = run.SprayPending = 0f;
++                    effects.Add(new VaultFx { Position = gain.Position, Kind = VaultFxKind.Wombo });
++                }
+             }
+             if (!playing) return;
++            if (wazoo) PopBoard(ref state, commands, effects, ref score);
+             score.Value += (config.NextSpawnIndex - run.Drops) * config.DropPoints;
+             run.Drops = config.NextSpawnIndex;
+             SystemAPI.SetSingleton(score);
+             SystemAPI.SetSingleton(run);
+         }
++
++        /// <summary>Money Wazoo: cashes out every coin on the board and turns it into dust.</summary>
++        void PopBoard(ref SystemState state, EntityCommandBuffer commands, DynamicBuffer<VaultFx> effects,
++            ref SuikaScore score) {
++            var tiers = SystemAPI.GetSingletonBuffer<SuikaPrefabTierBuffer>(true);
++            effects.Add(new VaultFx { Kind = VaultFxKind.Wazoo });
++            foreach (var (item, pose, entity) in SystemAPI.Query<RefRO<SuikaItem>, RefRO<LocalTransform>>()
++                         .WithNone<DropperPreviewTag>().WithEntityAccess()) {
++                // Non-mergeable items are already dust.
++                if (item.ValueRO.CanMerge == 0) continue;
++                score.Value += tiers[item.ValueRO.Tier].CashOutValue;
++                effects.Add(new VaultFx {
++                    Position = pose.ValueRO.Position, Tier = item.ValueRO.Tier, Kind = VaultFxKind.Popped
++                });
++                commands.DestroyEntity(entity);
++            }
++
++            // A popped coin may still be holding the drop gate shut.
++            var owner = SystemAPI.GetSingletonEntity<SuikaGameConfig>();
++            commands.RemoveComponent<DropperSpawnBlocked>(owner);
++            commands.SetComponentEnabled<DropperPreviewReady>(owner, true);
++        }
++    }
++
++    /// <summary>Wombo Combo: sprays small coins out of the dropper until the timer runs out.</summary>
++    [UpdateInGroup(typeof(SimulationSystemGroup), OrderLast = true)]
++    [UpdateAfter(typeof(VaultScoreSystem))]
++    [UpdateBefore(typeof(EndSimulationEntityCommandBufferSystem))]
++    public partial struct VaultSpraySystem : ISystem
++    {
++        const int SmallTiers = 2;
++
++        public void OnCreate(ref SystemState state) {
++            state.RequireForUpdate<VaultRun>();
++            state.RequireForUpdate<SuikaPrefabTierBuffer>();
++            state.RequireForUpdate<DropperSpawnPoint>();
++        }
++
++        public void OnUpdate(ref SystemState state) {
++            var run = SystemAPI.GetSingleton<VaultRun>();
++            if (run.SprayLeft <= 0f || SystemAPI.GetSingleton<SuikaGameState>().State != GameState.Playing) return;
++
++            var config = SystemAPI.GetSingleton<SuikaGameConfig>();
++            var commands = SystemAPI.GetSingleton<EndSimulationEntityCommandBufferSystem.Singleton>()
++                .CreateCommandBuffer(state.WorldUnmanaged);
++            var tiers = SystemAPI.GetSingletonBuffer<SuikaPrefabTierBuffer>(true);
++            var point = SystemAPI.GetSingleton<DropperSpawnPoint>();
++            float delta = SystemAPI.Time.DeltaTime;
++
++            run.SprayLeft = math.max(0f, run.SprayLeft - delta);
++            run.SprayElapsed += delta;
++            run.SprayPending += delta * config.SprayPerSecond;
++
++            // Spray coins leave the seeded drop sequence and drop score untouched.
++            for (; run.SprayPending >= 1f; run.SprayPending--) {
++                var random = Random.CreateFromIndex(config.Seed + (uint)run.Sprayed++);
++                byte tier = (byte)random.NextInt(math.min(SmallTiers, tiers.Length));
++                if (!DropperSpawnSequenceService.TryGetTierDefinition(tiers, tier, out var definition) ||
++                    definition.PrefabEntity == Entity.Null)
++                    continue;
++
++                var coin = commands.Instantiate(definition.PrefabEntity);
++                commands.SetComponent(coin, new SuikaColorOverride { Value = definition.Color });
++                commands.SetComponent(coin, LocalTransform.FromPositionRotationScale(
++                    point.Position + new float3(random.NextFloat(-0.25f, 0.25f), 0f, 0f),
++                    quaternion.identity, definition.Scale));
++                commands.RemoveComponent<PostTransformMatrix>(coin);
++                commands.SetComponent(coin, new SuikaItem {
++                    Tier = tier, Shape = definition.Shape, SpawnIndex = config.NextSpawnIndex, CanMerge = 1
++                });
++                commands.SetComponent(coin, new PhysicsVelocity {
++                    Linear = new float3(random.NextFloat(-3f, 3f), random.NextFloat(-6f, -2f), 0f)
++                });
++            }
++
++            SystemAPI.SetSingleton(run);
++        }
+     }
+ }
+--- a/Assets/Code/UI Toolkit/CSHARP/UIComponents.cs
++++ b/Assets/Code/UI Toolkit/CSHARP/UIComponents.cs
+@@ -69,6 +69,7 @@
+         public byte ChainDepth;
+         public byte Tier;
+         public Unity.Mathematics.float3 Position;
++        public bool Wazoo;
+     }
+ 
+     public struct SuikaScore : IComponentData
+--- a/Assets/Code/UI Toolkit/CSHARP/VaultEffects.cs
++++ b/Assets/Code/UI Toolkit/CSHARP/VaultEffects.cs
+@@ -10,7 +10,7 @@
+     {
+         static readonly Color Spray = new Color32(0, 246, 250, 255);
+         static readonly Color Pink = new Color32(255, 32, 138, 255);
+-        enum Motion { Spark, Ring, Popup }
++        enum Motion { Spark, Ring, Popup, Dust }
+ 
+         sealed class Effect
+         {
+@@ -20,7 +20,8 @@
+             public float Age, Life;
+         }
+ 
+-        const int SparkLimit = 90, RingLimit = 10, PopupLimit = 14;
++        const int SparkLimit = 90, RingLimit = 10, PopupLimit = 14, DustLimit = 360;
++        float sprayLeft;
+         readonly List<Effect> effects = new();
+         VisualElement effectLayer;
+         float shake;
+@@ -29,6 +30,7 @@
+             effects.Clear();
+             effectLayer = null;
+             shake = 0;
++            sprayLeft = 0;
+         }
+ 
+         void BuildEffects() {
+@@ -58,6 +60,10 @@
+             effect.Velocity = velocity;
+             effect.Age = 0;
+             effect.Life = life;
++            if (kind == Motion.Dust) {
++                effect.Element.style.backgroundColor = Random.value < 0.5f ? Spray : Color.white;
++                effect.Element.style.rotate = new Rotate(45);
++            }
+             if (kind == Motion.Spark) {
+                 int ink = Random.Range(0, 3);
+                 effect.Element.style.backgroundColor = ink == 0 ? Gold : ink == 1 ? Spray : Pink;
+@@ -88,6 +94,10 @@
+                 Border(element, 7, Cream);
+                 Box(element, -50, -50, 100, 100);
+             }
++            else if (kind == Motion.Dust) {
++                element = Shape(Color.white, 1);
++                Box(element, -5, -5, 10, 10);
++            }
+             else {
+                 element = Shape(Gold, 1);
+                 Border(element, 1, Brown);
+@@ -108,6 +118,7 @@
+                 }
+                 float t = effect.Age / effect.Life;
+                 if (effect.Kind == Motion.Spark) effect.Velocity.y += 900 * step;
++                if (effect.Kind == Motion.Dust) effect.Velocity.y += 320 * step;
+                 effect.Position += effect.Velocity * step;
+                 float zoom = effect.Kind switch {
+                     Motion.Ring => 0.4f + 1.1f * t,
+@@ -133,6 +144,20 @@
+             label.style.color = chain >= 3 ? Gold : Spray;
+         }
+ 
++        void Shout(string text, float y, Color color) {
++            var effect = Spawn(Motion.Popup, PopupLimit, new Vector2(Width / 2, y), new Vector2(0, -30), 1.6f);
++            if (effect?.Element is not Label label) return;
++            label.BringToFront();
++            label.text = text;
++            label.style.fontSize = 52;
++            label.style.color = color;
++        }
++
++        void Dust(Vector2 position, int count, float speed) {
++            for (int i = 0; i < count; i++)
++                Spawn(Motion.Dust, DustLimit, position, Random.insideUnitCircle * speed, Random.Range(0.7f, 1.6f));
++        }
++
+         void Burst(Vector2 position, int count, float speed) {
+             for (int i = 0; i < count; i++) {
+                 float angle = Random.Range(0f, Mathf.PI * 2);
+@@ -144,6 +169,21 @@
+         public void Merge(VaultFx merge) {
+             if (effectLayer == null) return;
+             var spot = ToFrame(merge.Position.x, merge.Position.y);
++            switch (merge.Kind) {
++                case VaultFxKind.Wombo:
++                    Shout("WOMBO COMBO!", 360, Gold);
++                    shake = 9;
++                    return;
++                case VaultFxKind.Wazoo:
++                    Shout("MONEY WAZOO!", 420, Spray);
++                    for (int i = 0; i < 160; i++)
++                        Dust(new Vector2(Random.Range(0, Width), Random.Range(200, Floor)), 1, 180);
++                    shake = 14;
++                    return;
++                case VaultFxKind.Popped:
++                    Dust(spot, 8 + merge.Tier * 5, 220);
++                    return;
++            }
+             Burst(spot, 6 + merge.Tier * 4, 200 + merge.Tier * 60);
+             Spawn(Motion.Ring, RingLimit, spot, Vector2.zero, 0.3f);
+             if (merge.Chain > 1) Combo(merge.Chain, spot);
+--- a/Assets/Code/UI Toolkit/CSHARP/VaultView.cs
++++ b/Assets/Code/UI Toolkit/CSHARP/VaultView.cs
+@@ -338,6 +338,7 @@
+             ShowScore(score);
+             alert.style.color = Cream;
+             alert.style.fontSize = 21;
++            sprayLeft = run.SprayLeft;
+             if (run.Drops == 0)
+                 alert.text = Application.isMobilePlatform ?
+                     profile.motion ? "Tilt or drag, then shake or release" : "Drag to aim, release to drop" :
+@@ -389,6 +390,11 @@
+                 alert.style.color = Danger;
+                 alert.style.fontSize = 34;
+             }
++            if (sprayLeft > 0) {
++                alert.text = $"WOMBO COMBO  {sprayLeft:0.0}s";
++                alert.style.color = Gold;
++                alert.style.fontSize = 34;
++            }
+             stage.End();
+             guide.style.translate = new Translate(aimX - 3, 0);
+             guide.style.height = Mathf.Max(0, landing - 212);

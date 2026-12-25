@@ -1,10 +1,9 @@
 <engine:UXML xmlns:engine="UnityEngine.UIElements" editor-extension-mode="False" noNamespaceSchemaLocation="../../../UIElementsSchema/UIElements.xsd">
-    <Style src="project://database/Assets/Code/UI%20Toolkit/UXML/SUIKA/BootTitle.uss?fileID=7433441132597879392&amp;guid=62f17b0c64c14e7a9a5fb97f60d1b6c4&amp;type=3#BootTitle"/>
-    <engine:VisualElement name="BootTitleRoot" class="boot-title-root" style="flex-grow: 0; flex-shrink: 1; align-self: center;">
-        <engine:VisualElement class="boot-title-backdrop" style="align-self: center;"/>
-        <engine:VisualElement class="boot-title-content" style="font-size: initial; align-self: center;">
-            <engine:Label name="BootTitleLabel" text="MONEY WAZOO" class="boot-title-label" style="-unity-font-definition: url(&quot;project://database/Assets/Art/Fonts/Satoshi-Black.otf?fileID=12800000&amp;guid=79f0df249fa55324b8f777e4c8b7bc7c&amp;type=3#Satoshi-Black&quot;); font-size: initial;"/>
-            <engine:Label name="BootSubtitleLabel" text="N I G H T   V A U L T" class="boot-subtitle-label" style="-unity-font-style: italic; -unity-font-definition: initial; font-size: initial;"/>
-        </engine:VisualElement>
+    <Style src="project://database/Assets/Code/UI%20Toolkit/UXML/SUIKA/SuikaStyles.uss?fileID=7433441132597879392&amp;guid=db6f98964b2dcab47b40a3132182297a&amp;type=3#SuikaStyles"/>
+    <engine:VisualElement name="BootTitleRoot" class="full-screen login-root">
+        <engine:Label text="MONEY" class="logo logo-top"/>
+        <engine:Label text="WAZOO" class="logo logo-bottom"/>
+        <engine:VisualElement name="BootCoins" class="coins"/>
+        <engine:Label text="Opening the vault..." class="card-text"/>
     </engine:VisualElement>
 </engine:UXML>

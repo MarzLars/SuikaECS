@@ -45,11 +45,15 @@ namespace SuikaScripts
             var playing = SystemAPI.GetSingleton<SuikaGameState>().State == GameState.Playing;
             var commands = SystemAPI.GetSingleton<EndSimulationEntityCommandBufferSystem.Singleton>()
                 .CreateCommandBuffer(state.WorldUnmanaged);
+            var effects = SystemAPI.GetSingletonBuffer<VaultFx>();
             foreach (var (gain, entity) in SystemAPI.Query<ScoreEvent>().WithEntityAccess()) {
                 commands.DestroyEntity(entity);
                 if (!playing) continue;
                 score.Value += gain.Amount;
                 run.Merges++;
+                effects.Add(new VaultFx {
+                    Position = gain.Position, Amount = gain.Amount, Tier = gain.Tier, Chain = gain.ChainDepth
+                });
                 if (gain.ChainDepth == 2) run.Combos++;
             }
             if (!playing) return;

@@ -31,6 +31,16 @@ namespace SuikaScripts
         public int StartFrame;
     }
 
+    /// <summary>Scored merges waiting for the UI to present them. The UI clears this each frame.</summary>
+    [InternalBufferCapacity(8)]
+    public struct VaultFx : IBufferElementData
+    {
+        public float3 Position;
+        public int Amount;
+        public byte Tier;
+        public byte Chain;
+    }
+
     public struct SuikaPopConfigBuffer : IBufferElementData
     {
         public int SphereCount;

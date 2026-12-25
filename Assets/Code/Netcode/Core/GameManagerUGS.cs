@@ -42,7 +42,9 @@ namespace Suika.Scripts.Core
         async void HandleStartupAuthentication()
         {
             await m_AuthenticationManager.SignInCachedPlayerAsync();
-            await RequestLoadMainMenu();
+            // Returning players go straight to the game; they can switch account from there.
+            if (m_AuthenticationManager.IsSignedIn) await StartGameplay();
+            else await RequestLoadMainMenu();
         }
 
         public async Task RequestLoadPlayerHub()
@@ -62,7 +64,11 @@ namespace Suika.Scripts.Core
             await m_SceneLoader.LoadScene(MainMenu.Name);
         }
 
-        public async Task StartGameplay() => await RequestLoadPlayerHub();
+        public async Task StartGameplay()
+        {
+            IsOfflineMode = false;
+            await RequestLoadPlayerHub();
+        }
 
         public void ForceOfflineMode() => IsOfflineMode = true;
 

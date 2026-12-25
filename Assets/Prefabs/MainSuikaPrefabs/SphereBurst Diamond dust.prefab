@@ -274,7 +274,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Unity.Physics.Custom::Unity.Physics.Authoring.PhysicsShapeAuthoring
   m_ForceUniqueID: 128909593
   m_PrefabInstanceID: 0
-  m_ShapeType: 2
+  m_ShapeType: 3
   m_PrimitiveCenter:
     x: 0
     y: 0
@@ -297,7 +297,7 @@ MonoBehaviour:
     Height: 1
     Radius: 0.5
     Axis: 2
-  m_CylinderSideCount: 6
+  m_CylinderSideCount: 8
   m_SphereRadius: 0.5
   m_MinimumSkinnedVertexWeight: 0.1
   m_ConvexHullGenerationParameters:

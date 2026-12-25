@@ -4,6 +4,7 @@ using Suika.Scripts.Core;
 using Unity.Services.Friends;
 using UnityEngine;
 using UnityEngine.UIElements;
+using static Suika.UI.VaultTheme;
 
 namespace Suika.UI
 {
@@ -12,8 +13,7 @@ namespace Suika.UI
         bool friendsReady;
 
         bool OnlinePage(string title) {
-            Clear();
-            Text(title, 58, 34, Gold);
+            Page(title);
             ActionButton("Back", 811, Home);
             if (profile.Online) return true;
             Text("Sign in from the login screen to play online.", 400, 23, Cream, 90);
@@ -23,7 +23,7 @@ namespace Suika.UI
         async void Rankings(int offset) {
             if (!OnlinePage("Global leaderboard")) return;
             int ticket = page;
-            var notice = Text("Loading scores…", 120, 20, Teal);
+            var notice = Text("Loading scores…", 120, 20, Soft);
             if (!GameSystemLocator.TryGet<LeaderboardManager>(out var manager)) {
                 notice.text = "Leaderboard unavailable";
                 return;
@@ -46,7 +46,6 @@ namespace Suika.UI
                 if (name.Length > 14) name = name.Substring(0, 14);
                 var button = ActionButton($"#{row.Rank + 1}    {name}     {row.Score:N0}", 186 + index++ * 81,
                     () => Start = new Request { seed = metadata.seed, competitive = true, target = (int)row.Score });
-                button.enableRichText = false;
                 button.SetEnabled(metadata != null && metadata.seed != 0 && metadata.version == rules.RulesVersion);
             }
             if (offset > 0) Box(ActionButton("Previous", 0, () => Rankings(offset - 6)), 60, 708, 190, 60);
@@ -58,7 +57,7 @@ namespace Suika.UI
         async void LoadDuels(string action, string opponent) {
             if (!OnlinePage("Duels")) return;
             int ticket = page;
-            var notice = Text("Checking the vault…", 118, 18, Teal, 64);
+            var notice = Text("Checking the vault…", 118, 18, Soft, 64);
             ActionButton("Find a match", 192, () => LoadDuels("find", ""), true);
             ActionButton("Friends", 269, () => FriendsPage());
             ActionButton("Refresh & retry uploads", 730, Duels);
@@ -100,12 +99,10 @@ namespace Suika.UI
         }
 
         static Button Row(ScrollView list, string title, Action action) {
-            var button = new Button(action) { text = title, enableRichText = false };
+            var button = new VaultButton(action, title, Blue, 19);
             button.style.height = 60;
             button.style.flexShrink = 0;
-            button.style.fontSize = 19;
-            button.style.backgroundColor = (Color)new Color32(32, 54, 77, 255);
-            button.style.color = Cream;
+            button.style.marginBottom = 8;
             list.Add(button);
             return button;
         }
@@ -113,14 +110,14 @@ namespace Suika.UI
         async void FriendsPage(string add = "") {
             if (!OnlinePage("Friends")) return;
             int ticket = page;
-            var status = Text("Loading friends…", 120, 18, Teal);
+            var status = Text("Loading friends…", 120, 18, Soft);
             ActionButton("Copy my player ID", 186, () => {
                 GUIUtility.systemCopyBuffer = profile.player;
                 status.text = "ID copied";
             });
             var input = new TextField("Player ID");
             input.style.fontSize = 18;
-            input.style.color = Cream;
+            input.labelElement.style.color = Cream;
             Box(input, 62, 272, 416, 50);
             frame.Add(input);
             ActionButton("Send friend request", 340, () => FriendsPage(input.value.Trim()));

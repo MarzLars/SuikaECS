@@ -67,6 +67,8 @@ namespace Suika.UI
     {
         public int Amount;
         public byte ChainDepth;
+        public byte Tier;
+        public Unity.Mathematics.float3 Position;
     }
 
     public struct SuikaScore : IComponentData

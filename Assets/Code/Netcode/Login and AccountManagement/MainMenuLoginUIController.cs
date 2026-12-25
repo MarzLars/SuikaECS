@@ -47,8 +47,8 @@ namespace Suika.Scripts.Login_and_AccountManagement
         {
             m_MainMenuLoginView.ShowMainMenu();
             m_MainMenuLoginView.SignUpInfoButton.text = "PLAY OFFLINE";
-            m_MainMenuLoginView.GuestPlayButton.text = IsSignedInAnonymously() ? "PLAY AS GUEST" : "PLAY ANONYMOUS";
-            m_MainMenuLoginView.ConnectAccountButton.text = IsSignedInWithLinkedAccount() ? "PLAY WITH UNITY ACCOUNT" : "UNITY ACCOUNT";
+            m_MainMenuLoginView.GuestPlayButton.text = "PLAY AS GUEST";
+            m_MainMenuLoginView.ConnectAccountButton.text = IsSignedInWithLinkedAccount() ? "PLAY WITH UNITY" : "UNITY SIGN-IN";
         }
 
         void SetupEventHandlers()
@@ -102,13 +102,6 @@ namespace Suika.Scripts.Login_and_AccountManagement
             return AuthenticationService.Instance.IsSignedIn
                 && AuthenticationService.Instance.PlayerInfo?.Identities != null
                 && AuthenticationService.Instance.PlayerInfo.Identities.Count > 0;
-        }
-
-        static bool IsSignedInAnonymously()
-        {
-            return AuthenticationService.Instance.IsSignedIn
-                && AuthenticationService.Instance.PlayerInfo?.Identities != null
-                && AuthenticationService.Instance.PlayerInfo.Identities.Count == 0;
         }
 
         void HandleOpenInfoPopUp()

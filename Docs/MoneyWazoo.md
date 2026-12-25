@@ -4,6 +4,10 @@
 
 Open `Assets/Scenes/Suika/InitBoot.unity` and enter Play Mode. Choose offline play for a local profile or sign in for online features. The board fits a portrait region inside a Windows window. Aim with A/D or the arrows, then press Space. Mouse movement aims and releasing the left button drops. On a phone, drag and release, or enable motion and use tilt and shake. Center recalibrates tilt. Leave abandons the current run.
 
+In the Editor you can also press Play directly from `MergeGame.unity` for an offline session.
+
+Two Unity 7000.0.0b2 faults shape the setup. Burst-compiled sphere contacts produce NaN positions, so small coins use a cylinder collider facing the camera. The first Play of an Editor session can also stop on an allocation error; press Play again, or turn off Jobs > Burst > Enable Compilation and restart the Editor.
+
 The casual seed field accepts an unsigned number. Zero chooses a fresh seed. The game awards one point per drop by default, then merge points and a final cash-out for remaining playable items. A second merge from the same originating drop earns a combo. Ten combos in one run unlock Wombo Combo. Shards buy permanent casual preview and a switchable fast drop. Fast runs stay local. Competitive play always shows the preview and uses normal speed.
 
 ## Online configuration

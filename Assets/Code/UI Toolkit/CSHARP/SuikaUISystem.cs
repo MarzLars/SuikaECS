@@ -58,7 +58,8 @@ namespace Suika.UI
             var config = SystemAPI.GetSingleton<SuikaGameConfig>();
             var state = SystemAPI.GetSingleton<SuikaGameState>();
             if (view == null || view.Root != root || state.State == GameState.Init) {
-                profile ??= VaultProfile.Load();
+                // The player can change account between visits to this scene.
+                profile = VaultProfile.Load();
                 view = new VaultView(root, profile, config);
                 SystemAPI.SetSingleton(new SuikaGameState { State = GameState.Start });
                 return;
@@ -89,7 +90,8 @@ namespace Suika.UI
                 SystemAPI.SetSingleton(new SuikaScore());
                 SystemAPI.SetSingleton(new SuikaGameState { State = GameState.Playing });
                 GameInput.Calibrate();
-                view.Play();
+                SystemAPI.GetSingletonBuffer<VaultFx>().Clear();
+                view.Play(freshRun);
                 return;
             }
             if (state.State != GameState.Playing) return;
@@ -106,8 +108,9 @@ namespace Suika.UI
                 SystemAPI.SetSingleton(run);
                 SystemAPI.SetSingleton(new SuikaGameState { State = GameState.GameOver });
                 EntityManager.DestroyEntity(losses);
+                bool record = score.Value > profile.best;
                 profile.Complete(run, score.Value, config, matchId);
-                view.Results(run, score.Value, matchId);
+                view.Results(run, score.Value, matchId, record);
                 return;
             }
 
@@ -124,12 +127,19 @@ namespace Suika.UI
                 bool warning = SystemAPI.HasComponent<SuikaGameOverWarning>(entity);
                 if (warning) {
                     var timer = SystemAPI.GetComponent<SuikaGameOverWarning>(entity);
-                    if (timer.FlashElapsedSeconds >= 0.9f)
+                    // A coin that is only falling past the line is not a warning yet.
+                    warning = timer.FlashElapsedSeconds >= 0.9f;
+                    if (warning)
                         countdown = Mathf.Min(countdown, timer.SecondsRemaining);
                 }
-                view.Piece(data.Tier, position.x, position.y,
-                    data.CanMerge == 0 ? pose.ValueRO.Scale : tiers[data.Tier].Scale, warning);
+                var turn = pose.ValueRO.Rotation.value;
+                float degrees = -2 * Mathf.Rad2Deg * Mathf.Atan2(turn.z, turn.w);
+                view.Piece(entity, data, position.x, position.y,
+                    data.CanMerge == 0 ? pose.ValueRO.Scale : tiers[data.Tier].Scale, degrees, warning);
             }
+            var merges = SystemAPI.GetSingletonBuffer<VaultFx>();
+            foreach (var merge in merges) view.Merge(merge);
+            merges.Clear();
             view.EndFrame(countdown);
         }
 

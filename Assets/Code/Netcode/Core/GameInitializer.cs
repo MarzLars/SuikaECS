@@ -3,6 +3,7 @@ using System.Collections;
 using System.Threading.Tasks;
 using UnityEngine.SceneManagement;
 using Suika.Scripts.PlayerDataManagement;
+using Suika.UI;
 using Unity.Services.Authentication;
 using Unity.Services.Core;
 using Unity.Services.Core.Environments;
@@ -34,8 +35,6 @@ namespace Suika.Scripts.Core
         bool m_IsInitBootScene;
         UIDocument m_BootTitleDocument;
         VisualElement m_BootTitleRoot;
-        Label m_BootTitleLabel;
-        Label m_BootSubtitleLabel;
         const float k_BootTitleDuration = 1.25f;
         static GameInitializer s_Instance;
 
@@ -69,7 +68,6 @@ namespace Suika.Scripts.Core
 
                 if (UnityServices.State != ServicesInitializationState.Initialized)
                 {
-                    if (m_BootTitleDocument) m_BootTitleDocument.enabled = false;
                     SceneManager.LoadScene("MergeGame");
                     return;
                 }
@@ -95,8 +93,6 @@ namespace Suika.Scripts.Core
         IEnumerator InitializeAfterBootTitle()
         {
             yield return new WaitForSeconds(k_BootTitleDuration);
-            if (m_BootTitleRoot != null)
-                m_BootTitleRoot.style.display = DisplayStyle.None;
             InitializeCoreGameSystems();
         }
 
@@ -126,26 +122,18 @@ namespace Suika.Scripts.Core
 
             m_BootTitleRoot.Clear();
             m_BootTitleTemplate.CloneTree(m_BootTitleRoot);
-            var backdrop = m_BootTitleRoot.Q<VisualElement>(className: "boot-title-backdrop");
-            if (backdrop != null) {
-                backdrop.style.backgroundImage = Resources.Load<Texture2D>("NightVault");
-                backdrop.style.backgroundSize = new BackgroundSize(BackgroundSizeType.Contain);
-            }
-
-            m_BootTitleLabel = m_BootTitleRoot.Q<Label>("BootTitleLabel");
-            m_BootSubtitleLabel = m_BootTitleRoot.Q<Label>("BootSubtitleLabel");
-
-            ApplyBootTitleTypography();
+            m_BootTitleRoot.Q<VisualElement>("BootTitleRoot")?.Insert(0, new VaultSky());
+            m_BootTitleRoot.Q<VisualElement>("BootCoins")?.Add(new VaultCoins());
             m_BootTitleRoot.style.display = DisplayStyle.Flex;
+
+            // Keep the title up through sign-in and loading, so there is no blank gap before the next screen.
+            SceneManager.sceneLoaded += HideBootTitle;
         }
 
-        void ApplyBootTitleTypography()
+        void HideBootTitle(Scene scene, LoadSceneMode mode)
         {
-            if (m_BootTitleLabel != null)
-                m_BootTitleLabel.style.fontSize = Mathf.Max(28, Screen.height / 18);
-
-            if (m_BootSubtitleLabel != null)
-                m_BootSubtitleLabel.style.fontSize = Mathf.Max(12, Screen.height / 42);
+            SceneManager.sceneLoaded -= HideBootTitle;
+            if (m_BootTitleDocument) m_BootTitleDocument.enabled = false;
         }
 
         void EnsureCoreComponents()
@@ -255,6 +243,7 @@ namespace Suika.Scripts.Core
 
         void OnDisable()
         {
+            SceneManager.sceneLoaded -= HideBootTitle;
             if (m_DeleteAccountOnStart)
                 Utilities.Logger.LogWarning("🟡 REMINDER: 'Delete Account On Start' is still ON.");
         }

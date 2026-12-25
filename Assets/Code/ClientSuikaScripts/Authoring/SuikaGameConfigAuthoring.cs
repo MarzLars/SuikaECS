@@ -35,6 +35,7 @@ namespace SuikaScripts
                     throw new InvalidOperationException("Night Vault needs six ordered, positive-size item prefabs.");
 
                 AddComponent(entity, new VaultRun());
+                AddBuffer<VaultFx>(entity);
                 AddComponent(entity, new SuikaGameConfig {
                     RulesVersion = configData.RulesVersion,
                     SpawnTierCount = Mathf.Clamp(configData.SpawnTierCount, 1, 3),

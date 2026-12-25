@@ -6,7 +6,7 @@ namespace Suika.Scripts.Core
     /// <summary>
     /// Ensures the game starts from the correct initialization scene by validating the starting scene index.
     /// If the game starts from any scene other than InitBoot:
-    /// - In Editor: Pauses and stops play mode
+    /// - In Editor: Pauses and stops play mode, except MergeGame, which runs offline with the local profile
     /// - In Build: Quits the application
     /// 
     /// This validation occurs before any scene loads using Unity's RuntimeInitializeOnLoadMethod.
@@ -36,6 +36,8 @@ namespace Suika.Scripts.Core
             // Unity Test Framework temporarily inserts its own startup scene into build settings.
 #if UNITY_EDITOR
             if (SceneManager.GetActiveScene().name.StartsWith("InitTestScene", System.StringComparison.Ordinal))
+                return;
+            if (SceneManager.GetActiveScene().name == "MergeGame")
                 return;
 #endif
             if (SceneManager.GetActiveScene().buildIndex > k_InitIndex)

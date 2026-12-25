@@ -200,7 +200,10 @@ namespace SuikaScripts
                             continue;
 
                         ECB.AddComponent(0, ECB.CreateEntity(0),
-                            new ScoreEvent { Amount = currentTierDefinition.ScoreValue, ChainDepth = depth });
+                            new ScoreEvent {
+                                Amount = currentTierDefinition.ScoreValue, ChainDepth = depth,
+                                Tier = first.Tier, Position = mergedPosition
+                            });
                         consumed.Add(mergeEvent.EntityA);
                         consumed.Add(mergeEvent.EntityB);
 
@@ -222,7 +225,10 @@ namespace SuikaScripts
 
                     byte nextShape = nextTierDefinition.Shape;
 
-                    ECB.AddComponent(0, ECB.CreateEntity(0), new ScoreEvent { Amount = nextTierDefinition.ScoreValue, ChainDepth = depth });
+                    ECB.AddComponent(0, ECB.CreateEntity(0), new ScoreEvent {
+                        Amount = nextTierDefinition.ScoreValue, ChainDepth = depth,
+                        Tier = nextTier, Position = mergedPosition
+                    });
 
                     var resultPrefab = nextTierDefinition.PrefabEntity;
                     if (resultPrefab == Entity.Null)

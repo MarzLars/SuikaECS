@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using Unity.Scripting.LifecycleManagement;
 namespace Suika.Scripts.Core
 {
     /// <summary>
@@ -10,10 +11,18 @@ namespace Suika.Scripts.Core
     /// 
     /// This validation occurs before any scene loads using Unity's RuntimeInitializeOnLoadMethod.
     /// </summary>
+    [NoAutoStaticsCleanup]
     public static class InitSceneValidator
     {
         static bool s_HasInitialized = false;
         const int k_InitIndex = 0;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStaticState()
+        {
+            s_HasInitialized = false;
+        }
+
         const string k_ErrorMessage = "<b><size=17>🚫 Game must be started from InitBoot scene.\nCurrent scene: {0}</size></b>";
         
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]

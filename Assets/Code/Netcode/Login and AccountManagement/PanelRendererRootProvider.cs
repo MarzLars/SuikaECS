@@ -31,7 +31,7 @@ namespace Suika.Scripts.Login_and_AccountManagement
             RootElement = null;
         }
 
-        void OnUIReload(PanelRenderer renderer, VisualElement rootElement)
+        void OnUIReload(PanelRenderer renderer, VisualElement rootElement, int version)
         {
             m_PanelRenderer = renderer;
             RootElement = rootElement;

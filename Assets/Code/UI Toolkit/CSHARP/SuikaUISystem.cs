@@ -24,7 +24,7 @@ namespace Suika.UI
             RootElement = null;
         }
 
-        void OnUIReload(PanelRenderer renderer, VisualElement rootElement) {
+        void OnUIReload(PanelRenderer renderer, VisualElement rootElement, int version) {
             _panelRenderer = renderer;
             RootElement = rootElement;
         }

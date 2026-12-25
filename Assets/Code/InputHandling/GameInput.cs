@@ -1,10 +1,12 @@
 using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using Unity.Scripting.LifecycleManagement;
 using MotionGyro = UnityEngine.InputSystem.Gyroscope;
 
 namespace Code.InputHandling
 {
+    [NoAutoStaticsCleanup]
     public static class GameInput
     {
         const string DefaultMapName = "Default";

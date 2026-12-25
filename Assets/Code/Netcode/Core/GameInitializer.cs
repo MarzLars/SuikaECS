@@ -8,6 +8,7 @@ using Unity.Services.Core;
 using Unity.Services.Core.Environments;
 using UnityEngine;
 using UnityEngine.UIElements;
+using Unity.Scripting.LifecycleManagement;
 
 namespace Suika.Scripts.Core
 {
@@ -15,6 +16,7 @@ namespace Suika.Scripts.Core
     /// Core initialization class. Bootstraps Unity Gaming Services, authentication,
     /// player data, and the async leaderboard/seed systems for the Suika merge game.
     /// </summary>
+    [NoAutoStaticsCleanup]
     public class GameInitializer : MonoBehaviour
     {
         [Tooltip("Dev: clears session token and local data on start (auto-disables on play-stop).")]
@@ -30,13 +32,18 @@ namespace Suika.Scripts.Core
         PlayerDataManagerClient m_PlayerDataManagerClient;
         CloudBindingsProvider m_BindingsProvider;
         bool m_IsInitBootScene;
-        bool m_ShowBootTitle = true;
         UIDocument m_BootTitleDocument;
         VisualElement m_BootTitleRoot;
         Label m_BootTitleLabel;
         Label m_BootSubtitleLabel;
         const float k_BootTitleDuration = 1.25f;
         static GameInitializer s_Instance;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStaticState()
+        {
+            s_Instance = null;
+        }
 
         void Awake()
         {
@@ -88,7 +95,6 @@ namespace Suika.Scripts.Core
         IEnumerator InitializeAfterBootTitle()
         {
             yield return new WaitForSeconds(k_BootTitleDuration);
-            m_ShowBootTitle = false;
             if (m_BootTitleRoot != null)
                 m_BootTitleRoot.style.display = DisplayStyle.None;
             InitializeCoreGameSystems();

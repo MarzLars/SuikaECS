@@ -130,7 +130,23 @@ namespace Suika.UI
         void Shelves() {
             shelves = new ScrollView(ScrollViewMode.Vertical);
             shelves.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
-            Box(shelves, 30, 196, 484, 538);
+            Box(shelves, 32, 196, 480, 538);
+            // Slim brass rail. The default one is wide enough to push a box off each row.
+            var rail = shelves.verticalScroller;
+            rail.lowButton.style.display = rail.highButton.style.display = DisplayStyle.None;
+            rail.style.width = rail.slider.style.width = 14;
+            rail.style.minWidth = rail.slider.style.minWidth = 14;
+            rail.style.backgroundColor = Brown;
+            Border(rail, 0, Color.clear);
+            rail.slider.style.marginTop = rail.slider.style.marginBottom = 0;
+            foreach (var part in rail.Query(className: "unity-base-slider__tracker").ToList())
+                part.style.display = DisplayStyle.None;
+            foreach (var part in rail.Query(className: "unity-base-slider__dragger").ToList()) {
+                part.style.width = 10;
+                part.style.left = 2;
+                part.style.backgroundColor = Brass;
+                Border(part, 0, Color.clear);
+            }
             frame.Add(shelves);
         }
 
@@ -322,21 +338,22 @@ namespace Suika.UI
             int ticket = page;
             var notice = roomNotice;
             if (notice != null) notice.text = "Opening the box…";
-            try {
-                var opening = new TaskCompletionSource<bool>();
-                if (box != null) Swing(box, () => opening.TrySetResult(true));
-                else opening.SetResult(true);
-                var match = One(await profile.Matches(action, rules.RulesVersion, id));
-                await opening.Task;
-                if (ticket == page) Turn(() => ShowSlip(match));
+            var opening = new TaskCompletionSource<bool>();
+            if (box != null) Swing(box, () => opening.TrySetResult(true));
+            else opening.SetResult(true);
+            VaultMatch match = null;
+            try { match = One(await profile.Matches(action, rules.RulesVersion, id)); }
+            catch (Exception ex) { Debug.LogWarning(ex.Message); }
+            // Let the door finish either way, or a fast refusal would leave it swinging open.
+            await opening.Task;
+            if (ticket != page) return;
+            if (match != null) {
+                Turn(() => ShowSlip(match));
+                return;
             }
-            catch (Exception ex) {
-                Debug.LogWarning(ex.Message);
-                if (ticket != page) return;
-                roomBusy = false;
-                box?.Swing(0);
-                if (notice != null) notice.text = "Someone emptied that box. Pick another.";
-            }
+            roomBusy = false;
+            box?.Swing(0);
+            if (notice != null) notice.text = "That box is no longer open.";
         }
 
         static VaultMatch One(VaultMatch[] matches) => matches.Length == 1 && matches[0].format == 3
@@ -447,7 +464,7 @@ namespace Suika.UI
             if (duel) {
                 Ink($"{ScoreTier.All[tier].Name} SHELF", 380, 19);
                 Ink($"Beat it: at least {Cash(ScoreTier.Payout(match.theirs + 1, true))}", 424, 23);
-                Ink("Fall short: your score still pays by its own tier", 458, 16);
+                Ink("Fall short and your score still pays", 458, 16);
             }
             else Ink("Your score pays by its tier. Defend it for 1.5x.", 414, 18, 60);
             Ink(TierLine(), 498, 15, 56);
@@ -462,9 +479,11 @@ namespace Suika.UI
         }
 
         static string TierLine() {
+            // Skip the base tier: everything below the first bonus simply pays 1x.
             var parts = new List<string>();
-            foreach (var tier in ScoreTier.All) parts.Add($"{tier.Floor:N0}+ {tier.Bonus.Replace(" cash", "")}");
-            return string.Join("   ", parts);
+            for (int i = 1; i < ScoreTier.All.Length; i++)
+                parts.Add($"{ScoreTier.All[i].Floor:N0}+ = {ScoreTier.All[i].Bonus.Replace(" cash", "")}");
+            return string.Join("  •  ", parts.GetRange(0, 3)) + "\n" + string.Join("  •  ", parts.GetRange(3, 2));
         }
 
         void FriendSlip(Holder friend) {
@@ -494,7 +513,7 @@ namespace Suika.UI
             var s = style;
             s.width = 146;
             s.height = 134;
-            s.marginLeft = s.marginRight = 5;
+            s.marginLeft = s.marginRight = 4;
             s.marginTop = 0;
             s.marginBottom = 9;
             s.paddingLeft = s.paddingRight = s.paddingTop = s.paddingBottom = 0;

@@ -35,13 +35,11 @@ namespace Suika.UI
             Inset(curtain, 0, 0, 0, 0);
             curtain.style.overflow = Overflow.Hidden;
             for (int i = 0; i < Slats; i++) {
-                var slat = slats[i] = Shape(Navy, 0);
+                var slat = slats[i] = Art("Slat");
                 slat.style.position = Position.Absolute;
                 slat.style.left = slat.style.right = 0;
                 slat.style.top = Length.Percent(100f * i / Slats);
                 slat.style.height = Length.Percent(100f / Slats + .3f);
-                slat.style.borderBottomWidth = 3;
-                slat.style.borderBottomColor = Brass;
                 slat.usageHints = UsageHints.DynamicTransform;
                 curtain.Add(slat);
             }
@@ -61,13 +59,28 @@ namespace Suika.UI
             Root.Add(curtain);
         }
 
+        /// <summary>Art rendered by ArtSource/transitions.py, stretched to the element.</summary>
+        static Image Art(string name) => new() {
+            image = Resources.Load<Texture2D>("Transition/" + name),
+            scaleMode = ScaleMode.StretchToFill, pickingMode = PickingMode.Ignore
+        };
+
         VisualElement Door(bool left) {
-            var door = new VaultPanel(left ? VaultPanel.Style.LeftDoor : VaultPanel.Style.RightDoor);
+            var door = new VisualElement { pickingMode = PickingMode.Ignore };
             door.style.position = Position.Absolute;
             door.style.top = door.style.bottom = 0;
             door.style.width = Length.Percent(50.05f);
             if (left) door.style.left = 0; else door.style.right = 0;
+            door.style.overflow = Overflow.Hidden;
             door.usageHints = UsageHints.DynamicTransform;
+            // The render is wider than a portrait half. Pin it to the seam and crop the outer edge.
+            var face = Art(left ? "DoorLeft" : "DoorRight");
+            face.style.position = Position.Absolute;
+            face.style.top = face.style.bottom = 0;
+            if (left) face.style.right = 0; else face.style.left = 0;
+            door.RegisterCallback<GeometryChangedEvent>(e =>
+                face.style.width = Mathf.Max(e.newRect.width, e.newRect.height * 860 / 960));
+            door.Add(face);
             curtain.Add(door);
             return door;
         }
@@ -221,13 +234,13 @@ namespace Suika.UI
         }
 
         static Image[] Bills(VisualElement stage, int count) {
-            var texture = Resources.Load<Texture2D>("CashBill");
+            var texture = Resources.Load<Texture2D>("Transition/Bill");
             var bills = new Image[count];
             for (int i = 0; i < count; i++) {
                 bills[i] = new Image {
                     image = texture, pickingMode = PickingMode.Ignore, usageHints = UsageHints.DynamicTransform
                 };
-                Box(bills[i], -75, -38, 150, 75);
+                Box(bills[i], -75, -45, 150, 90);
                 bills[i].style.translate = new Translate(-400, -400);
                 stage.Add(bills[i]);
             }
@@ -282,7 +295,7 @@ namespace Suika.UI
         CutScene SeededScene(string rival, int target) => stage => {
             VisualElement Card(string name, int score, bool left) {
                 int tier = ScoreTier.Of(score);
-                var card = Plate(left ? Berry : Ocean, 9);
+                var card = Art(left ? "CardBerry" : "CardOcean");
                 Box(card, left ? 24 : 126, left ? 150 : 620, 390, 160);
                 card.usageHints = UsageHints.DynamicTransform;
                 Token(card, tier, left ? 78 : 312, 75, 108);
@@ -326,9 +339,8 @@ namespace Suika.UI
         };
 
         CutScene BankScene(long amount) => stage => {
-            var slot = Shape(Color.black, 8);
-            Box(slot, 135, 690, 270, 22);
-            Border(slot, 4, Brass);
+            var slot = Art("Slot");
+            Box(slot, 120, 676, 300, 50);
             stage.Add(slot);
             var bills = Bills(stage, 8);
             var title = Sign(stage, "BANKED", 150, 74, Gold);
@@ -374,45 +386,7 @@ namespace Suika.UI
         public VaultWheel() {
             pickingMode = PickingMode.Ignore;
             usageHints = UsageHints.DynamicTransform;
-            generateVisualContent += Draw;
-        }
-
-        void Draw(MeshGenerationContext context) {
-            var pen = context.painter2D;
-            var middle = contentRect.center;
-            float radius = contentRect.width / 2;
-            void Ring(float r, float width, Color color) {
-                pen.lineWidth = width;
-                pen.strokeColor = color;
-                pen.BeginPath();
-                pen.Arc(middle, r, 0, 360);
-                pen.Stroke();
-            }
-            void Spokes(float width, Color color) {
-                pen.lineWidth = width;
-                pen.strokeColor = color;
-                for (int i = 0; i < 6; i++) {
-                    float a = i * Mathf.PI / 3;
-                    pen.BeginPath();
-                    pen.MoveTo(middle);
-                    pen.LineTo(middle + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * radius * .8f);
-                    pen.Stroke();
-                }
-            }
-            Spokes(radius * .19f, VaultTheme.Brown);
-            Ring(radius * .84f, radius * .25f, VaultTheme.Brown);
-            Spokes(radius * .11f, VaultTheme.Brass);
-            Ring(radius * .84f, radius * .17f, VaultTheme.Brass);
-            Ring(radius * .88f, radius * .035f, VaultTheme.Shade(VaultTheme.Brass, .45f));
-            void Hub(float r, Color color) {
-                pen.fillColor = color;
-                pen.BeginPath();
-                pen.Arc(middle, r, 0, 360);
-                pen.Fill();
-            }
-            Hub(radius * .29f, VaultTheme.Brown);
-            Hub(radius * .23f, VaultTheme.Shade(VaultTheme.Brass, -.25f));
-            Hub(radius * .13f, VaultTheme.Shade(VaultTheme.Brass, .25f));
+            style.backgroundImage = Resources.Load<Texture2D>("Transition/Wheel");
         }
     }
 }

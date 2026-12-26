@@ -17,7 +17,7 @@ Cash Out freezes the board and shows the unbanked total. After the bill animatio
 - **Bank & Finish** transfers the full pot to the wallet once and ends the run.
 - **Upgrade shop** offers three different upgrades. Tap to buy, and repeat to stack levels. Prices come out of the pot. The next board starts with the remainder and every upgrade purchased in this run. Unspent cash also multiplies the next board's earnings: +0.1x per $10 after round 1, +1x per $10 after round 2, then blocks ten times larger each round. The pot itself is never multiplied. Earn new cash on that board before cashing out again.
 
-There is no fixed round limit. Overflow takes priority over a simultaneous cash-out request. Overflow, forfeiting or ending the session loses the entire unbanked pot and all temporary upgrades. They are never saved to the profile or applied to seeded matches.
+There is no fixed round limit. Overflow takes priority over a simultaneous cash-out request. After an overflow the player may watch a rewarded ad to bank the whole unbanked pot, or skip and lose it. Either way the run ends. Forfeiting or ending the session loses the pot and all temporary upgrades. Upgrades are never saved to the profile or applied to seeded matches.
 
 | Run upgrade | Additional earnings per level | Base price |
 | --- | --- | --- |
@@ -60,6 +60,12 @@ To check settlement, start with a known wallet balance. Cash out and buy an upgr
 ## Transitions
 
 `VaultTransitions.cs` owns every change of view. `Turn` and `Back` roll a quick shutter between pages. Entering or leaving the game and starting, losing, banking or abandoning a run close the vault doors and play a short scene. Click or press a key to shorten a scene. The new page or board is built while the screen is covered, so call `Go` rather than building a page directly.
+
+The doors, shutter slats, wheel, bank slot, duel cards and bills are Blender renders in `Assets/Resources/Transition`. Rebuild them with `uv run --python 3.13 --with bpy==5.3.1 ArtSource/transitions.py`.
+
+## Rewarded ads
+
+`RewardedAds.cs` shows ads through Unity LevelPlay on Android and iOS. Put the app keys and rewarded ad unit ids from the LevelPlay dashboard in `Assets/Resources/AdConfig.json`. Without them, the Editor and development builds show a three second test ad, and release builds make no offer. Set up consent and child-directed flags before a store release.
 
 ## Online configuration
 

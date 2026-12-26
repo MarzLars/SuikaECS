@@ -60,6 +60,7 @@ namespace Suika.UI
             root.Add(sky);
             root.Add(frame);
             BuildCurtain();
+            ads = RewardedAds.Create(root);
             frame.RegisterCallback<DetachFromPanelEvent>(_ => { stage?.Dispose(); stage = null; });
             Box(frame, 0, 0, Width, Height);
             ApplyControls();
@@ -80,6 +81,7 @@ namespace Suika.UI
         /// <summary>Fits the portrait frame to the safe area and advances page animations.</summary>
         public void Resize() {
             AdvanceCut();
+            ads?.Tick();
             for (int i = 0; i < tickers.Count; i++) tickers[i]();
             var bounds = Root.contentRect;
             if (!(bounds.width > 0 && bounds.height > 0)) return;
@@ -282,6 +284,7 @@ namespace Suika.UI
             Clear();
             Arrive("Play", VaultSky.Scene.Page);
             stage = new DockStage(frame) { Calm = profile.calm };
+            if (!run.Competitive) ads?.Load();
             startedAt = Time.time;
             shownScore = -1;
             scoreChanged = -1;
@@ -461,10 +464,13 @@ namespace Suika.UI
             alert.style.fontSize = key == 0 ? 21 : 34;
         }
 
-        public void Results(VaultRun run, int score, string matchId) {
+        public void Results(VaultRun run, int score, string matchId, EndlessRun salvage) {
             // The clock stops when the coin overflows, not when the doors reopen.
             int seconds = Mathf.Max(0, Mathf.FloorToInt(Time.time - startedAt));
-            Go(Cut.Alarm, () => ShowResults(run, score, matchId, seconds),
+            Go(Cut.Alarm, () => {
+                    if (salvage != null) OfferSalvage(salvage, () => ShowResults(run, score, matchId, seconds));
+                    else ShowResults(run, score, matchId, seconds);
+                },
                 AlarmScene(run.Competitive ? "TIME'S UP" : "OVERFLOW"), .95f);
         }
 

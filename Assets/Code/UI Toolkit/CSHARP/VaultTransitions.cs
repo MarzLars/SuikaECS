@@ -62,40 +62,12 @@ namespace Suika.UI
         }
 
         VisualElement Door(bool left) {
-            var door = Shape(Steel, 0);
+            var door = new VaultPanel(left ? VaultPanel.Style.LeftDoor : VaultPanel.Style.RightDoor);
             door.style.position = Position.Absolute;
             door.style.top = door.style.bottom = 0;
-            door.style.width = Length.Percent(50.1f);
+            door.style.width = Length.Percent(50.05f);
             if (left) door.style.left = 0; else door.style.right = 0;
-            door.style.overflow = Overflow.Hidden;
             door.usageHints = UsageHints.DynamicTransform;
-            for (int i = 0; i < 4; i++) {
-                var panel = Shape(Shade(Steel, -.28f), 6);
-                panel.style.position = Position.Absolute;
-                panel.style.left = left ? 24 : 46;
-                panel.style.right = left ? 46 : 24;
-                panel.style.top = Length.Percent(2 + 24.5f * i);
-                panel.style.height = Length.Percent(22.5f);
-                Border(panel, 3, Shade(Steel, .13f));
-                door.Add(panel);
-            }
-            var edge = Shape(Brown, 0);
-            edge.style.position = Position.Absolute;
-            edge.style.top = edge.style.bottom = 0;
-            edge.style.width = 30;
-            if (left) edge.style.right = 0; else edge.style.left = 0;
-            if (left) edge.style.borderRightWidth = 4; else edge.style.borderLeftWidth = 4;
-            edge.style.borderRightColor = edge.style.borderLeftColor = Spray;
-            door.Add(edge);
-            for (int i = 0; i < 9; i++) {
-                var rivet = Shape(Brass, 7);
-                rivet.style.position = Position.Absolute;
-                rivet.style.top = Length.Percent(4 + 11.3f * i);
-                rivet.style.width = rivet.style.height = 14;
-                if (left) rivet.style.right = 11; else rivet.style.left = 11;
-                Border(rivet, 2, Shade(Brass, -.4f));
-                door.Add(rivet);
-            }
             curtain.Add(door);
             return door;
         }

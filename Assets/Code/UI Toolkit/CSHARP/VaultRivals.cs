@@ -43,24 +43,17 @@ namespace Suika.UI
             shelves = null;
             dial = null;
 
-            var cabinet = Shape(Steel, 8);
-            Box(cabinet, 14, 62, 512, 690);
-            Border(cabinet, 5, Brown);
+            var cabinet = new VaultPanel(VaultPanel.Style.Cabinet);
+            Box(cabinet, 8, 58, 524, 700);
             frame.Add(cabinet);
-            var inside = Shape(Shade(Steel, -.62f), 4);
-            Inset(inside, 9, 92, 9, 9);
+            var inside = new VaultPanel(VaultPanel.Style.Recess);
+            Box(inside, 18, 132, 488, 550);
             cabinet.Add(inside);
-            for (int i = 0; i < 4; i++) {
-                var rivet = Shape(Brass, 7);
-                Box(rivet, i % 2 == 0 ? 8 : 480, i < 2 ? 8 : 662, 13, 13);
-                cabinet.Add(rivet);
-            }
 
-            var plaque = Shape(Brass, 5);
-            Box(plaque, 96, 26, 348, 62);
-            Border(plaque, 4, Shade(Brass, -.45f));
+            var plaque = new VaultPanel(VaultPanel.Style.Plaque);
+            Box(plaque, 84, 22, 372, 66);
             frame.Add(plaque);
-            var engraving = Text("DEPOSIT BOXES", 28, 30, Brown, 58);
+            var engraving = Text("DEPOSIT BOXES", 26, 34, Brown, 58);
             Marker(engraving);
 
             // Key tags hang from the cabinet and choose the wall.
@@ -132,22 +125,6 @@ namespace Suika.UI
             shelves = new ScrollView(ScrollViewMode.Vertical);
             shelves.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
             Box(shelves, 32, 196, 480, 538);
-            // Slim brass rail. The default one is wide enough to push a box off each row.
-            var rail = shelves.verticalScroller;
-            rail.lowButton.style.display = rail.highButton.style.display = DisplayStyle.None;
-            rail.style.width = rail.slider.style.width = 14;
-            rail.style.minWidth = rail.slider.style.minWidth = 14;
-            rail.style.backgroundColor = Brown;
-            Border(rail, 0, Color.clear);
-            rail.slider.style.marginTop = rail.slider.style.marginBottom = 0;
-            foreach (var part in rail.Query(className: "unity-base-slider__tracker").ToList())
-                part.style.display = DisplayStyle.None;
-            foreach (var part in rail.Query(className: "unity-base-slider__dragger").ToList()) {
-                part.style.width = 10;
-                part.style.left = 2;
-                part.style.backgroundColor = Brass;
-                Border(part, 0, Color.clear);
-            }
             frame.Add(shelves);
         }
 
@@ -184,16 +161,14 @@ namespace Suika.UI
         }
 
         VisualElement AddShelf(string title, string note, Color ink, List<Holder> holders, int tier = -1) {
-            var header = Shape(Brown, 4);
+            var header = new VaultPanel(VaultPanel.Style.Rail, ink);
             header.style.height = 38;
             header.style.flexShrink = 0;
             header.style.marginBottom = 7;
-            header.style.borderLeftWidth = 6;
-            header.style.borderLeftColor = ink;
             if (tier >= 0) Token(header, tier, 26, 19, 32);
             Label Tag(string value, TextAnchor side) {
                 var label = new Label(value) { pickingMode = PickingMode.Ignore };
-                Inset(label, tier >= 0 ? 50 : 14, 0, 12, 0);
+                Inset(label, tier >= 0 ? 50 : 20, 0, 22, 3);
                 label.style.fontSize = 18;
                 label.style.color = ink;
                 label.style.unityTextAlign = side;
@@ -430,17 +405,15 @@ namespace Suika.UI
             Clear();
             Arrive(title, VaultSky.Scene.Rival);
             roomBusy = false;
-            var box = Shape(Steel, 8);
-            Box(box, 14, 40, 512, 868);
-            Border(box, 6, Brass);
+            var box = new VaultPanel(VaultPanel.Style.Cabinet);
+            Box(box, 10, 34, 520, 880);
             frame.Add(box);
-            var dark = Shape(Color.black, 4);
-            Inset(dark, 14, 14, 14, 14);
+            var dark = new VaultPanel(VaultPanel.Style.Recess);
+            Inset(dark, 38, 38, 38, 38);
             box.Add(dark);
-            var paper = Shape(Paper, 3);
+            var paper = new VaultPanel(VaultPanel.Style.Slip);
             Box(paper, 50, 78, 440, height);
             paper.style.rotate = new Rotate(-1.2f);
-            Border(paper, 2, Shade(Paper, -.35f));
             frame.Add(paper);
             if (tier >= 0) Token(frame, tier, 270, 196, 132);
             Ink(title, 92, 23);
@@ -458,7 +431,7 @@ namespace Suika.UI
             bool duel = match.theirs >= 0;
             string rival = duel && !string.IsNullOrEmpty(match.opponent) ? profile.Known(match.opponent).Name : "A rival";
             int tier = duel ? ScoreTier.Of(match.theirs) : -1;
-            Slip(duel ? $"HELD BY {rival.ToUpperInvariant()}" : "EMPTY BOX", tier, 520);
+            Slip(duel ? $"HELD BY {rival.ToUpperInvariant()}" : "EMPTY BOX", tier, 546);
             if (!duel) Token(frame, 1, 270, 196, 120);
             Ink(duel ? "SCORE TO BEAT" : match.direct ? "SET A SCORE FOR YOUR FRIEND" : "LEAVE THE FIRST SCORE", 270, 20);
             var score = Ink(duel ? match.theirs.ToString("N0") : "?", 300, 66, 80);
@@ -505,13 +478,12 @@ namespace Suika.UI
     /// <summary>A deposit box: nameplate, score and tier lock on a door that swings on its left hinge.</summary>
     internal sealed class VaultBox : Button
     {
-        readonly VisualElement door;
-        readonly Color edge;
+        readonly VaultPanel door;
 
         public VaultBox(Action action, Texture2D atlas, string holder, int score, string label = null) : base(action) {
             text = "";
             int tier = ScoreTier.Of(score);
-            edge = score < 0 ? Shade(Steel, .25f) : ScoreTier.All[tier].Ink;
+            var edge = score < 0 ? Shade(Steel, .25f) : ScoreTier.All[tier].Ink;
             var s = style;
             s.width = 146;
             s.height = 134;
@@ -520,17 +492,16 @@ namespace Suika.UI
             s.marginBottom = 9;
             s.paddingLeft = s.paddingRight = s.paddingTop = s.paddingBottom = 0;
             s.backgroundColor = Color.black;
-            Border(this, 3, Brown);
-            Round(this, 5);
+            Border(this, 0, Color.clear);
+            Round(this, 9);
 
             var prize = new VaultToken(atlas);
             prize.Face(tier, 78);
             prize.Place(74, 64);
             Add(prize);
 
-            door = Shape(Steel, 3);
+            door = new VaultPanel(VaultPanel.Style.Locker, edge);
             Inset(door, 0, 0, 0, 0);
-            Border(door, 3, edge);
             door.style.transformOrigin = new TransformOrigin(Length.Percent(0), Length.Percent(50));
             door.usageHints = UsageHints.DynamicTransform;
             Add(door);
@@ -547,17 +518,16 @@ namespace Suika.UI
                 parent.Add(line);
                 return line;
             }
-            var plate = Shape(Brass, 2);
-            Box(plate, 9, 8, 116, 27);
-            Border(plate, 2, Shade(Brass, -.45f));
+            var plate = new VaultPanel(VaultPanel.Style.Plaque);
+            Box(plate, 14, 11, 118, 27);
             door.Add(plate);
             Inset(Line(plate, holder, Mathf.Min(16, 165f / Mathf.Max(1, holder.Length)), Brown), 1, 0, 1, 0);
             string value = label ?? (score < 0 ? "NEW" : score.ToString("N0"));
             var number = Line(door, value, Mathf.Min(27, 190f / value.Length), Cream);
-            Box(number, 4, 40, 126, 36);
+            Box(number, 14, 42, 120, 36);
             Outline(number, 1.5f, Brown);
             var keyhole = Shape(Brown, 21);
-            Box(keyhole, 46, 79, 42, 42);
+            Box(keyhole, 53, 81, 42, 42);
             Border(keyhole, 3, Brass);
             door.Add(keyhole);
             if (score >= 0) {
@@ -577,10 +547,7 @@ namespace Suika.UI
             RegisterCallback<FocusOutEvent>(_ => Glow(false));
         }
 
-        public void Glow(bool on) {
-            Border(door, on ? 5 : 3, on ? Color.white : edge);
-            door.style.backgroundColor = on ? Shade(Steel, .18f) : Steel;
-        }
+        public void Glow(bool on) => door.Lit = on;
 
         /// <summary>0 is shut, 1 is open.</summary>
         public void Swing(float open) =>

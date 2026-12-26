@@ -71,6 +71,7 @@ access.on=On
 access.off=Off
 access.reduceAll=Calm everything
 access.note=Settings apply to this device.
+access.language=Language\n{0}
 
 play.leave=Leave
 play.forfeit=Forfeit

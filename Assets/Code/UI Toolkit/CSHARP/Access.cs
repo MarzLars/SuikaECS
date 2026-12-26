@@ -81,7 +81,8 @@ namespace Suika.UI
         /// </summary>
         public static void Size(VisualElement text, float size) {
             float scale = Scales[TextSize];
-            if (scale <= 1 && !DyslexiaFont) {
+            // Translations run longer than English, so they are fitted too.
+            if (scale <= 1 && !DyslexiaFont && L.Language == "en") {
                 text.style.fontSize = size;
                 text.style.unityTextAutoSize = StyleKeyword.Null;
                 return;
@@ -93,7 +94,8 @@ namespace Suika.UI
         /// <summary>Applies the text setting to a UXML screen, whose sizes come from its style sheet.</summary>
         public static void ScaleText(VisualElement root) {
             const string done = "access-scaled";
-            if (root == null || root.ClassListContains(done) || TextSize == 0 && !DyslexiaFont) return;
+            if (root == null || root.ClassListContains(done) ||
+                TextSize == 0 && !DyslexiaFont && L.Language == "en") return;
             root.AddToClassList(done);
             // Sizes are only known once the styles have resolved.
             root.schedule.Execute(() => root.Query<TextElement>().ForEach(text => {

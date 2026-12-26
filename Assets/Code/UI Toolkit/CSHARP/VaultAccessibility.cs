@@ -16,7 +16,7 @@ namespace Suika.UI
                     Access.Apply(Root);
                     AccessibilityPage();
                 }, L.F(key, value), Ocean, 18);
-                Box(button, 46 + count % 2 * 232, 140 + count / 2 * 100, 216, 84);
+                Box(button, 46 + count % 2 * 232, 132 + count / 2 * 86, 216, 78);
                 frame.Add(button);
                 count++;
             }
@@ -39,15 +39,16 @@ namespace Suika.UI
                 Access.Vibration = !Access.Vibration;
                 Haptics.Medium();
             });
+            Option("access.language", L.LanguageName, L.NextLanguage);
 
-            ActionButton(L.T("access.reduceAll"), 660, () => {
+            ActionButton(L.T("access.reduceAll"), 656, () => {
                 Access.Shake = Access.Flashing = Access.Motion = false;
                 Access.ParticleLevel = Access.Particles.Few;
                 profile.calm = true;
                 profile.Save();
                 AccessibilityPage();
             });
-            Text(L.T("access.note"), 740, 18, Soft, 40);
+            Text(L.T("access.note"), 734, 18, Soft, 48);
             ActionButton(L.T("common.back"), 800, () => Back(Home));
         }
 

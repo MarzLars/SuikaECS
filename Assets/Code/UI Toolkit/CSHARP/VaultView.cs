@@ -19,6 +19,7 @@ namespace Suika.UI
             public bool competitive;
             public int target;
             public string id;
+            public EndlessRun continuation;
         }
 
         public VisualElement Root { get; }
@@ -40,7 +41,8 @@ namespace Suika.UI
         Label scoreText, alert;
         VisualElement field, guide;
         VaultToken next;
-        int page, shownScore;
+        int page;
+        long shownScore;
         float scale, scoreChanged, aimX, landing, startedAt;
         public bool CashRequested;
         Button cashButton;
@@ -179,7 +181,7 @@ namespace Suika.UI
 
             var endless = ActionButton("ENDLESS", 408, Endless, true);
             Box(endless, 46, 408, 448, 94);
-            Outline(Text("Use upgrades. Cash out before you overflow.", 501, 19), 1, Brown);
+            Outline(Text("Cash out to bank it or buy a run upgrade.", 501, 19), 1, Brown);
             var seeded = ActionButton("SEEDED MULTIPLAYER", 573, Duels);
             Box(seeded, 46, 573, 448, 90);
             Pulse(seeded);
@@ -224,7 +226,7 @@ namespace Suika.UI
                 profile.sensitivity = profile.sensitivity >= 0.9f ? 0.3f : profile.sensitivity + 0.2f;
                 StoreSettings();
             });
-            Text("Upgrades apply to Endless only.", 685, 20, Soft);
+            Text("These unlocks last across Endless runs.", 685, 20, Soft);
             ActionButton("Back", 800, Home);
         }
 
@@ -244,7 +246,7 @@ namespace Suika.UI
             button.SetEnabled(!owned && profile.balance >= cost);
         }
 
-        public void Play(VaultRun run) {
+        public void Play(VaultRun run, EndlessRun endless) {
             Clear();
             stage = new DockStage(frame, atlas);
             startedAt = Time.time;
@@ -259,6 +261,10 @@ namespace Suika.UI
             if (run.Competitive) {
                 targetHint = Text(run.Target >= 0 ? $"BEAT {run.Target:N0} FOR 2x" : "FRESH SEED   •   1x CASH", 126, 19, Spray, 36);
                 Outline(targetHint, 1.5f, Brown);
+            }
+            else {
+                var status = Text($"ROUND {endless.Round}   •   AT RISK", 126, 18, Spray, 36);
+                Outline(status, 1.5f, Brown);
             }
             next = null;
             if (run.Preview) {
@@ -285,7 +291,7 @@ namespace Suika.UI
             Outline(alert, 1, Brown);
             BuildEffects();
 
-            var quit = new VaultButton(() => Leave = true, "Leave", Ocean, 18) { focusable = false };
+            var quit = new VaultButton(() => Leave = true, run.Competitive ? "Leave" : "Forfeit", Ocean, 18) { focusable = false };
             Box(quit, 24, 894, 110, 52);
             frame.Add(quit);
             if (!run.Competitive) {
@@ -293,6 +299,7 @@ namespace Suika.UI
                 Box(cashButton, 150, 888, 240, 66);
                 cashButton.SetEnabled(false);
                 frame.Add(cashButton);
+                if (endless.Round > 1) AnnounceUpgrade(endless);
             }
             if (profile.motion && Application.isMobilePlatform) {
                 var calibrate = new VaultButton(GameInput.Calibrate, "Center", Ocean, 18) { focusable = false };
@@ -353,7 +360,7 @@ namespace Suika.UI
         }
 
         // Show the actual total immediately. Only the lettering pulses.
-        void ShowScore(int score) {
+        void ShowScore(long score) {
             if (shownScore != score) {
                 if (shownScore >= 0) scoreChanged = Time.unscaledTime;
                 shownScore = score;
@@ -385,11 +392,11 @@ namespace Suika.UI
             if (side < radius) landing = Mathf.Min(landing, spot.y - Mathf.Sqrt(radius * radius - side * side));
         }
 
-        public void EndFrame(float countdown, int total, VaultRun run) {
-            if (run.Competitive) TargetCue(run.Target, total);
+        public void EndFrame(float countdown, long total, VaultRun run, EndlessRun endless) {
+            if (run.Competitive) TargetCue(run.Target, (int)total);
             ShowScore(total);
-            if (cashButton != null && cashButton.enabledSelf != (total > 0))
-                cashButton.SetEnabled(total > 0);
+            if (cashButton != null && cashButton.enabledSelf != endless.CanStop(total))
+                cashButton.SetEnabled(endless.CanStop(total));
             if (countdown < float.PositiveInfinity) {
                 alert.text = $"Overflow in {Mathf.Max(1, Mathf.CeilToInt(countdown))}";
                 alert.style.color = Danger;
@@ -412,7 +419,7 @@ namespace Suika.UI
             } else {
                 Heading("$0", 230, 92, 120);
                 Text("CASH COLLECTED", 356, 20, Soft);
-                Text("You lost this run. Cash out before the board overflows to keep your earnings.", 433, 22, Cream, 100);
+                Text("Run over. Unbanked cash and run upgrades are gone. Your wallet is safe.", 433, 22, Cream, 100);
                 ActionButton("TRY AGAIN", 653, Endless, true);
             }
             ActionButton("Home", 757, Home);

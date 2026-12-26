@@ -38,6 +38,7 @@ namespace Suika.UI
         EntityQuery pieces, previews, losses;
         VaultProfile profile;
         string matchId;
+        EndlessRun endless;
 
         protected override void OnCreate() {
             RequireForUpdate<SuikaGameConfig>();
@@ -59,6 +60,8 @@ namespace Suika.UI
             var state = SystemAPI.GetSingleton<SuikaGameState>();
             if (view == null || view.Root != root || state.State == GameState.Init) {
                 // The player can change account between visits to this scene.
+                endless?.Close();
+                endless = null;
                 profile = VaultProfile.Load();
                 view = new VaultView(root, profile, config);
                 SystemAPI.SetSingleton(new SuikaGameState { State = GameState.Start });
@@ -70,6 +73,8 @@ namespace Suika.UI
                 view.Start = null;
                 view.Leave = false;
                 ResetBoard();
+                endless?.Close();
+                endless = null;
                 if (request == null) {
                     SystemAPI.SetSingleton(new SuikaGameState { State = GameState.Start });
                     view.Home();
@@ -91,7 +96,8 @@ namespace Suika.UI
                 SystemAPI.SetSingleton(new SuikaGameState { State = GameState.Playing });
                 GameInput.Calibrate();
                 SystemAPI.GetSingletonBuffer<VaultFx>().Clear();
-                view.Play(freshRun);
+                if (!freshRun.Competitive) endless = request.continuation ?? new EndlessRun(request.seed);
+                view.Play(freshRun, endless);
                 return;
             }
             if (state.State != GameState.Playing) return;
@@ -107,7 +113,9 @@ namespace Suika.UI
                 if (!run.Competitive) score.Value = 0;
                 SystemAPI.SetSingleton(score);
                 ResetBoard();
-                profile.Complete(run, score.Value, config, matchId);
+                endless?.Close();
+                endless = null;
+                if (run.Competitive) profile.Complete(run, score.Value, config, matchId);
                 view.Results(run, score.Value, matchId);
                 return;
             }
@@ -117,13 +125,13 @@ namespace Suika.UI
             foreach (var tier in tiers) view.SetSize(tier.Tier, tier.Scale);
             view.BeginFrame(config, run, point.Position.x,
                 EntityManager.IsComponentEnabled<DropperPreviewReady>(owner));
-            int total = score.Value;
+            long remaining = 0;
             float countdown = float.PositiveInfinity;
             foreach (var (item, pose, entity) in SystemAPI.Query<RefRO<SuikaItem>,
                          RefRO<Unity.Transforms.LocalTransform>>().WithNone<DropperPreviewTag>().WithEntityAccess()) {
                 var data = item.ValueRO;
                 if (!run.Competitive && data.CanMerge != 0)
-                    total += tiers[data.Tier].CashOutValue;
+                    remaining += tiers[data.Tier].CashOutValue;
                 var position = pose.ValueRO.Position;
                 bool warning = SystemAPI.HasComponent<SuikaGameOverWarning>(entity);
                 if (warning) {
@@ -141,17 +149,15 @@ namespace Suika.UI
             var merges = SystemAPI.GetSingletonBuffer<VaultFx>();
             foreach (var merge in merges) view.Merge(merge);
             merges.Clear();
-            view.EndFrame(countdown, total, run);
-            if (!cashing || total <= 0) return;
+            long total = endless?.Total(run, score.Value, remaining) ?? score.Value;
+            view.EndFrame(countdown, total, run, endless);
+            if (!cashing || endless == null || !endless.Stop(total, run.Combos)) return;
 
-            // Commit once before the animation. Its timeline never writes to the wallet.
-            run.CashOut = total;
-            SystemAPI.SetSingleton(run);
-            SystemAPI.SetSingleton(new SuikaScore { Value = total });
+            // Freeze the choice before resetting physics. Only Bank can credit this pot.
             SystemAPI.SetSingleton(new SuikaGameState { State = GameState.GameOver });
             ResetBoard();
-            profile.Complete(run, total, config, matchId);
-            view.PlayCashOut(total);
+            view.PlayCashOut(endless);
+            endless = null;
         }
 
         void ResetBoard() {

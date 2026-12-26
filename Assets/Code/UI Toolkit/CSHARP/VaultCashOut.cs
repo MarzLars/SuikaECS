@@ -38,7 +38,8 @@ namespace Suika.UI
             return image;
         }
 
-        public void PlayCashOut(int amount) {
+        public void PlayCashOut(EndlessRun run) {
+            long amount = run.Stash;
             // Retain the rendered stage underneath, with no clickable play controls.
             while (frame.childCount > 1) frame.RemoveAt(frame.childCount - 1);
             tickers.Clear();
@@ -66,14 +67,15 @@ namespace Suika.UI
                 smoke[i] = PayoutSprite(smokeTexture, size, size);
                 notes[i] = PayoutSprite(noteTexture, 230, 115);
             }
-            var caption = Heading("CASH COLLECTED", 175, 25, 50);
+            var caption = Heading($"ROUND {run.Round}   •   UNBANKED", 175, 25, 50);
             caption.style.color = Spray;
             var counter = Heading("$0", 227, 84, 110);
             counter.name = "CollectedCash";
             counter.style.whiteSpace = WhiteSpace.NoWrap;
-            var again = ActionButton("PLAY ENDLESS", 728, Endless, true);
-            var home = ActionButton("Home", 809, Home);
-            again.visible = home.visible = false;
+            var bank = ActionButton("BANK & FINISH", 701, () => BankRun(run), true);
+            var risk = ActionButton("UPGRADE & CONTINUE", 784, () => ChooseUpgrade(run));
+            var hint = Text("Overflow loses all unbanked cash.", 862, 18, Cream);
+            bank.visible = risk.visible = hint.visible = false;
 
             int last = -1;
             float start = Time.unscaledTime;
@@ -130,8 +132,9 @@ namespace Suika.UI
                     counter.style.fontSize = Mathf.Min(84, 530 / counter.text.Length);
                 }
                 if (elapsed < tail + Pop + Flight + .2f) return;
-                again.visible = home.visible = true;
+                bank.visible = risk.visible = hint.visible = true;
                 tickers.Clear();
+                Pulse(risk);
             }
             tickers.Add(Animate);
             Animate();

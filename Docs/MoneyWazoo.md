@@ -10,7 +10,24 @@ Two Unity 7000.0.0b2 faults shape the setup. Burst-compiled sphere contacts prod
 
 ## Modes and cash
 
-**Endless** uses a fresh sequence each run. The dollar counter shows the amount at risk, including drop points, merge points and the configured value of each playable coin. The held preview and dust have no value. Cash Out banks that amount once, before the smoke and bill animation. Overflow wins a simultaneous cash-out request. Overflow and Leave both forfeit the current run while preserving earlier cash and purchases.
+**Endless** starts a fresh board each round. The dollar counter shows the cash at risk. It includes unspent cash carried forward, this round's score, remaining playable coins and active upgrade bonuses. The held preview and dust have no value.
+
+Cash Out freezes the board and shows the unbanked total. After the bill animation, choose either option.
+
+- **Bank & Finish** transfers the full pot to the wallet once and ends the run.
+- **Upgrade & Continue** offers three different upgrades. Select one to preview the cost and remaining pot, then confirm or bank instead. The price comes out of the pot. The next board starts with the remainder and all upgrades purchased in this run. Earn new cash on that board before cashing out again.
+
+There is no fixed round limit. Overflow takes priority over a simultaneous cash-out request. Overflow, forfeiting or ending the session loses the entire unbanked pot and all temporary upgrades. They are never saved to the profile or applied to seeded matches.
+
+| Run upgrade | Additional earnings per level | Base price |
+| --- | --- | --- |
+| Loose change | $1 per drop | $6 |
+| Double act | $3 per merge | $8 |
+| Chain reaction | $12 per combo | $10 |
+| Treasure hoard | 50% of the remaining coin value | $12 |
+| High roller | 25% of the round score | $15 |
+
+The price is the base price times the level being purchased, capped at a third of the pot rounded up. Levels stack additively. Percentage bonuses round down to whole dollars and apply only to this board's base values.
 
 Cash buys a permanent preview and a switchable fast drop in Upgrades. Old shard balances convert to cash one-for-one on first load. The cash-out bill and smoke source artwork is in `ArtSource/CashBill.svg` and `ArtSource/CashSmoke.svg`.
 
@@ -25,7 +42,7 @@ Cash buys a permanent preview and a switchable fast drop in Upgrades. Old shard 
 
 Every finished seeded run is eligible for publication for three days. Friend challenges restrict the original invitation to its recipient. The leaderboard keeps the best score while the private board keeps multiple scores per player. Each failed challenge creates a separate reward. Home checks the PostBox on entry and every 45 seconds. Claiming a reward saves a receipt before sending, so an interrupted claim can resume. Round payments and defense claims have independent receipt keys.
 
-To check settlement, start with a known balance and take a payout. Check that the final count matches the increase on Home and that returning Home again does not pay twice. Let the next run overflow and verify that the balance is unchanged. In a seeded match check that Cash Out is absent.
+To check settlement, start with a known wallet balance. Cash out and buy an upgrade. Check that the next board shows the remainder and that the wallet is unchanged. Bank after the next round and verify that Home shows a single credit. Repeat with overflow on the second board and verify that the wallet stays unchanged. Start a fresh run and check for round one with no perks. In a seeded match check that Cash Out is absent.
 
 ## Online configuration
 

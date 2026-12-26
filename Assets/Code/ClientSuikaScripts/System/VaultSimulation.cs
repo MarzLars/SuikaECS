@@ -23,23 +23,7 @@ namespace SuikaScripts
         [BurstCompile]
         partial struct ProjectBodies : IJobEntity
         {
-            // Bounds a diverging solver before its values overflow.
-            const float MaxSpeed = 20f, MaxSpin = 30f;
-
             void Execute(ref LocalTransform pose, ref PhysicsVelocity velocity, in SuikaItem item) {
-                // A non-finite body corrupts the broadphase tree and takes the process down,
-                // so repair it here, before the next physics step reads it.
-                if (!math.all(math.isfinite(pose.Position)) || !math.all(math.isfinite(pose.Rotation.value)) ||
-                    !math.all(math.isfinite(velocity.Linear)) || !math.all(math.isfinite(velocity.Angular))) {
-                    if (!math.all(math.isfinite(pose.Position))) pose.Position = new float3(0f, 8f, 0f);
-                    pose.Rotation = quaternion.identity;
-                    velocity = default;
-                    UnityEngine.Debug.Log("[Vault] repaired a non-finite body");
-                }
-
-                float speed = math.length(velocity.Linear), spin = math.length(velocity.Angular);
-                if (speed > MaxSpeed) velocity.Linear *= MaxSpeed / speed;
-                if (spin > MaxSpin) velocity.Angular *= MaxSpin / spin;
                 if (item.CanMerge == 0) return;
                 pose.Position.z = 0;
                 velocity.Linear.z = 0;
@@ -133,7 +117,9 @@ namespace SuikaScripts
         float _nextLog, _worstFrame;
 
         public void OnCreate(ref SystemState state) {
+            state.RequireForUpdate<SuikaGameState>();
             state.RequireForUpdate<VaultRun>();
+            state.RequireForUpdate<SuikaGameConfig>();
             state.RequireForUpdate<SuikaPrefabTierBuffer>();
             state.RequireForUpdate<DropperSpawnPoint>();
         }

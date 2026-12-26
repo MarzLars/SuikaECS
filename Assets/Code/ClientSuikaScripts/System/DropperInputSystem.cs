@@ -1,4 +1,5 @@
 using Code.InputHandling;
+using Suika.UI;
 using Unity.Entities;
 using Unity.Mathematics;
 
@@ -9,6 +10,7 @@ namespace SuikaScripts
     public partial struct DropperInputSystem : ISystem
     {
         public void OnCreate(ref SystemState state) {
+            state.RequireForUpdate<SuikaGameState>();
             state.RequireForUpdate<SuikaGameConfig>();
             state.RequireForUpdate<DropperSpawnPoint>();
             state.RequireForUpdate<DropperAimConfig>();

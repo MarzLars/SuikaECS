@@ -93,13 +93,21 @@ namespace Suika.UI
             PlayerPrefs.Save();
         }
 
+        public long BankEndless(EndlessRun run, int badgeCombos) {
+            long payout = run.TakeCash();
+            if (payout <= 0) return 0;
+            balance += payout;
+            best = Math.Max(best, (int)Math.Min(int.MaxValue, payout));
+            badge |= run.Combos >= badgeCombos;
+            Save();
+            return payout;
+        }
+
         public void Complete(VaultRun run, int score, SuikaGameConfig config, string matchId) {
-            // A failed Endless run has no settlement, including badges and uploads.
-            if (!run.Competitive && run.CashOut <= 0) return;
-            if (!run.Competitive) balance += run.CashOut;
+            if (!run.Competitive) return;
             best = Math.Max(best, score);
             badge |= run.Combos >= config.BadgeCombos;
-            if (player != "offline" && run.Competitive) {
+            if (player != "offline") {
                 lastRound = null;
                 lastPayout = 0;
                 lastExpired = false;

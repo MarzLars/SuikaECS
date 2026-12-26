@@ -1,0 +1,88 @@
+--- a/Assets/Code/ClientSuikaScripts/System/VaultSimulation.cs
++++ b/Assets/Code/ClientSuikaScripts/System/VaultSimulation.cs
+@@ -23,7 +23,23 @@
+         [BurstCompile]
+         partial struct ProjectBodies : IJobEntity
+         {
++            // Bounds a diverging solver before its values overflow.
++            const float MaxSpeed = 20f, MaxSpin = 30f;
++
+             void Execute(ref LocalTransform pose, ref PhysicsVelocity velocity, in SuikaItem item) {
++                // A non-finite body corrupts the broadphase tree and takes the process down,
++                // so repair it here, before the next physics step reads it.
++                if (!math.all(math.isfinite(pose.Position)) || !math.all(math.isfinite(pose.Rotation.value)) ||
++                    !math.all(math.isfinite(velocity.Linear)) || !math.all(math.isfinite(velocity.Angular))) {
++                    if (!math.all(math.isfinite(pose.Position))) pose.Position = new float3(0f, 8f, 0f);
++                    pose.Rotation = quaternion.identity;
++                    velocity = default;
++                    UnityEngine.Debug.Log("[Vault] repaired a non-finite body");
++                }
++
++                float speed = math.length(velocity.Linear), spin = math.length(velocity.Angular);
++                if (speed > MaxSpeed) velocity.Linear *= MaxSpeed / speed;
++                if (spin > MaxSpin) velocity.Angular *= MaxSpin / spin;
+                 if (item.CanMerge == 0) return;
+                 pose.Position.z = 0;
+                 velocity.Linear.z = 0;
+--- a/Assets/Code/UI Toolkit/CSHARP/DockStage.cs	
++++ b/Assets/Code/UI Toolkit/CSHARP/DockStage.cs	
+@@ -17,8 +17,10 @@
+         readonly Texture mural = Resources.Load<Texture2D>("PirateCove");
+         readonly Texture atlas;
+         readonly RenderTexture target;
+-        readonly Matrix4x4[] gold = new Matrix4x4[256], diamonds = new Matrix4x4[256];
+-        int goldCount, diamondCount;
++        // Instanced batches: one per coin tier, then the two dust chips.
++        const int BatchSize = 256, GoldChips = 6, DiamondChips = 7;
++        readonly Matrix4x4[][] batches = new Matrix4x4[8][];
++        readonly int[] counts = new int[8];
+         Vector2 pan;
+         readonly Matrix4x4 projection = GL.GetGPUProjectionMatrix(
+             Matrix4x4.Ortho(-270, 270, -480, 480, 1, 1600), true) *
+@@ -55,6 +57,7 @@
+                 models.Add(name, mesh);
+             }
+             for (int i = 0; i < coins.Length; i++) coins[i] = models["Coin" + i];
++            for (int i = 0; i < batches.Length; i++) batches[i] = new Matrix4x4[BatchSize];
+             surface = new Material(Resources.Load<Shader>("DockSurface")) {
+                 enableInstancing = SystemInfo.supportsInstancing
+             };
+@@ -91,7 +94,7 @@
+             SetSurface(Texture2D.whiteTexture, Color.white);
+             Layer("Chains", -15, 3*Mathf.Sin(time*1.2f));
+             Layer("Frame", 0);
+-            goldCount = diamondCount = 0;
++            System.Array.Clear(counts, 0, counts.Length);
+         }
+ 
+         public void Piece(int tier, Vector2 point, float diameter, float degrees, bool chip,
+@@ -100,19 +103,22 @@
+             var rotation = Quaternion.Euler(held ? 12 : 5, tilt, -degrees);
+             var matrix = Matrix4x4.TRS(new Vector3(point.x-270, 480-point.y, held ? 55 : 0),
+                 rotation, Vector3.one * diameter);
+-            if (chip && tint == Color.white && surface.enableInstancing) {
+-                if (tier == 2 && goldCount < gold.Length) { gold[goldCount++] = matrix; return; }
+-                if (tier == 5 && diamondCount < diamonds.Length) { diamonds[diamondCount++] = matrix; return; }
++            int batch = !chip ? tier : tier == 2 ? GoldChips : DiamondChips;
++            if (!foil && tint == Color.white && surface.enableInstancing && counts[batch] < BatchSize) {
++                batches[batch][counts[batch]++] = matrix;
++                return;
+             }
+             SetSurface(foil ? foil : atlas, tint);
+-            commands.DrawMesh(chip ? models[tier == 2 ? "Chip2" : "Chip5"] : coins[tier],
+-                matrix, surface, 0, 0, props);
++            commands.DrawMesh(Model(batch), matrix, surface, 0, 0, props);
+         }
+ 
++        Mesh Model(int batch) => batch < GoldChips ? coins[batch] : models[batch == GoldChips ? "Chip2" : "Chip5"];
++
+         public void End() {
+             SetSurface(atlas, Color.white);
+-            if (goldCount > 0) commands.DrawMeshInstanced(models["Chip2"], 0, surface, 0, gold, goldCount, props);
+-            if (diamondCount > 0) commands.DrawMeshInstanced(models["Chip5"], 0, surface, 0, diamonds, diamondCount, props);
++            for (int i = 0; i < batches.Length; i++)
++                if (counts[i] > 0)
++                    commands.DrawMeshInstanced(Model(i), 0, surface, 0, batches[i], counts[i], props);
+             Graphics.ExecuteCommandBuffer(commands);
+         }
+ 

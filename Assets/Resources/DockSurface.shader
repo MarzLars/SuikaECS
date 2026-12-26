@@ -18,14 +18,12 @@ Shader "Hidden/Suika/Dock"
             struct Input {
                 float4 position : POSITION;
                 float3 normal : NORMAL;
-                float2 uv : TEXCOORD0;
                 float4 color : COLOR;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
             struct Output {
                 float4 position : SV_POSITION;
                 float3 normal : TEXCOORD1;
-                float2 uv : TEXCOORD0;
                 float4 color : COLOR;
                 float3 local : TEXCOORD2;
             };
@@ -37,7 +35,6 @@ Shader "Hidden/Suika/Dock"
                 o.normal = UnityObjectToWorldNormal(v.normal);
                 o.local = v.position.xyz;
                 o.color = v.color;
-                o.uv = v.uv;
                 return o;
             }
             half4 frag(Output i) : SV_Target {

@@ -39,13 +39,11 @@ namespace Suika.UI
                 string name = reader.ReadString();
                 int vertices = reader.ReadInt32(), indices = reader.ReadInt32();
                 var mesh = new Mesh { name = name };
-                // ArtSource/dock.py writes position, split normal, packed color and UV.
                 mesh.SetVertexBufferParams(vertices,
                     new VertexAttributeDescriptor(VertexAttribute.Position),
-                    new VertexAttributeDescriptor(VertexAttribute.Normal),
-                    new VertexAttributeDescriptor(VertexAttribute.Color, VertexAttributeFormat.UNorm8, 4),
-                    new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 2));
-                var bytes = reader.ReadBytes(vertices * 36);
+                    new VertexAttributeDescriptor(VertexAttribute.Normal, VertexAttributeFormat.SNorm8, 4),
+                    new VertexAttributeDescriptor(VertexAttribute.Color, VertexAttributeFormat.UNorm8, 4));
+                var bytes = Pack(reader.ReadBytes(vertices * SourceStride), vertices);
                 mesh.SetVertexBufferData(bytes, 0, 0, bytes.Length);
                 mesh.SetIndexBufferParams(indices, IndexFormat.UInt16);
                 var faces = reader.ReadBytes(indices * 2);
@@ -68,6 +66,23 @@ namespace Suika.UI
             screen = new Image { image = target, pickingMode = PickingMode.Ignore, scaleMode = ScaleMode.StretchToFill };
             VaultTheme.Box(screen, 0, 0, 540, 960);
             frame.Insert(0, screen);
+        }
+
+        // ArtSource/dock.py writes position, split normal, packed color and UV. Nothing samples a
+        // texture, so drop the UV and keep a byte per normal axis: 36 bytes a vertex become 20.
+        const int SourceStride = 36, PackedStride = 20;
+
+        static byte[] Pack(byte[] source, int vertices) {
+            var packed = new byte[vertices * PackedStride];
+            for (int v = 0; v < vertices; v++) {
+                int from = v * SourceStride, to = v * PackedStride;
+                System.Buffer.BlockCopy(source, from, packed, to, 12);
+                for (int axis = 0; axis < 3; axis++)
+                    packed[to + 12 + axis] = (byte)(sbyte)Mathf.RoundToInt(
+                        Mathf.Clamp(System.BitConverter.ToSingle(source, from + 12 + axis * 4), -1, 1) * 127);
+                System.Buffer.BlockCopy(source, from + 24, packed, to + 16, 4);
+            }
+            return packed;
         }
 
         // The UI fits a 9:16 frame into the safe area. Size the 3D pass in physical pixels.

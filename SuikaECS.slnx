@@ -44,4 +44,6 @@
   <Project Path="Library/PackageCache/com.unity.purchasing@64bc0fe1a35a/Runtime/AppleMacosStub/Unity.Purchasing.AppleMacosStub.gen.csproj" />
   <Project Path="Library/PackageCache/com.unity.purchasing@64bc0fe1a35a/Runtime/AppleStub/Unity.Purchasing.AppleStub.gen.csproj" />
   <Project Path="Library/PackageCache/com.unity.multiplayer.tools@a315ce14f77f/NetStats/Runtime/Unity.Multiplayer.Tools.NetStats.gen.csproj" />
+  <Project Path="Library/PackageCache/com.unity.purchasing@64bc0fe1a35a/Plugins/UnityPurchasing/Android/IAPResolver/IAPResolver.gen.csproj" />
+  <Project Path="Library/PackageCache/com.unity.services.levelplay@55df77ed7bd4/Editor/Unity.LevelPlay.Editor.gen.csproj" />
 </Solution>

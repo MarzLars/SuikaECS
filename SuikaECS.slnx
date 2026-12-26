@@ -14,5 +14,6 @@
   <Project Path="Assets/Assembly-CSharp.gen.csproj" />
   <Project Path="Assets/Code/InputHandling/InputHandling.gen.csproj" />
   <Project Path="Assets/Unity.Physics.Custom/Unity.Physics.Custom.gen.csproj" />
+  <Project Path="Library/PackageCache/com.unity.services.levelplay@55df77ed7bd4/Runtime/Unity.LevelPlay.gen.csproj" />
   <Project Path="Main.EntryPoint.csproj" />
 </Solution>

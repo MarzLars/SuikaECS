@@ -211,7 +211,7 @@ PlayerSettings:
   CreateWallpaper: 0
   androidSplitApplicationBinary: 0
   keepLoadedShadersAlive: 0
-  StripUnusedMeshComponents: 0
+  StripUnusedMeshComponents: 1
   strictShaderVariantMatching: 0
   warnAboutOutOfDateShaders: 1
   VertexChannelCompressionMask: 4054
@@ -676,7 +676,9 @@ PlayerSettings:
   scriptingBackend:
     Android: 1
     Standalone: 3
-  il2cppCompilerConfiguration: {}
+  il2cppCompilerConfiguration:
+    Android: 2
+    iPhone: 2
   il2cppCodeGeneration: {}
   il2cppLTOMode: {}
   il2cppStacktraceInformation: {}

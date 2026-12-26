@@ -28,6 +28,8 @@ namespace Suika.UI
             Matrix4x4.Translate(new Vector3(0, 0, -800));
         static readonly int Tint = Shader.PropertyToID("_DockTint");
         static readonly int Projection = Shader.PropertyToID("_DockProjection");
+        static readonly int Finish = Shader.PropertyToID("_Finish");
+        static readonly int Sweep = Shader.PropertyToID("_Sweep");
 
         public DockStage(VisualElement frame) {
             var data = Resources.Load<TextAsset>("Dock");
@@ -74,13 +76,13 @@ namespace Suika.UI
             float pixels = Mathf.Min(safe.width, safe.height * 9f / 16);
             bool mobile = Application.isMobilePlatform;
             int width = Mathf.Clamp(Mathf.CeilToInt(pixels * (mobile ? 1f : 1.25f) / 36) * 36,
-                540, mobile ? 1440 : 1800);
+                540, mobile ? 1080 : 1800);
             if (target.width != width || !target.IsCreated()) Allocate(width);
         }
 
         void Allocate(int width) {
             var desc = new RenderTextureDescriptor(width, width * 16 / 9, RenderTextureFormat.ARGB32, 24) {
-                msaaSamples = 4, sRGB = QualitySettings.activeColorSpace == ColorSpace.Linear
+                msaaSamples = Application.isMobilePlatform ? 2 : 4, sRGB = QualitySettings.activeColorSpace == ColorSpace.Linear
             };
             desc.msaaSamples = Mathf.Max(1, SystemInfo.GetRenderTextureSupportedMSAASampleCount(desc));
             target.Release();
@@ -89,8 +91,8 @@ namespace Suika.UI
         }
 
         void SetSurface(Color tint, int depth = 0) {
-            props.SetFloat("_Finish", depth);
-            props.SetFloat("_Sweep", Time.unscaledTime * 1.8f + pan.x);
+            props.SetFloat(Finish, depth);
+            props.SetFloat(Sweep, Time.unscaledTime * 1.8f + pan.x);
             props.SetMatrix(Projection, projection);
             props.SetColor(Tint, tint);
         }

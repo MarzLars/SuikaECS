@@ -10,6 +10,30 @@ namespace Suika.UI
         public const int Backdrop = 0, Well = 1, Echo = 2, Print = 3;
         static Mesh quad;
 
+        public static class Id
+        {
+            public static readonly int FxProjection = Shader.PropertyToID("_FxProjection");
+            public static readonly int Canvas = Shader.PropertyToID("_Canvas");
+            public static readonly int Beat = Shader.PropertyToID("_Beat");
+            public static readonly int Waves = Shader.PropertyToID("_Waves");
+            public static readonly int WaveColors = Shader.PropertyToID("_WaveColors");
+            public static readonly int Burst = Shader.PropertyToID("_Burst");
+            public static readonly int Focus = Shader.PropertyToID("_Focus");
+            public static readonly int Clip = Shader.PropertyToID("_Clip");
+            public static readonly int Spray = Shader.PropertyToID("_Spray");
+            public static readonly int Danger = Shader.PropertyToID("_Danger");
+            public static readonly int LossY = Shader.PropertyToID("_LossY");
+            public static readonly int Key0 = Shader.PropertyToID("_Key0");
+            public static readonly int Key1 = Shader.PropertyToID("_Key1");
+            public static readonly int Key2 = Shader.PropertyToID("_Key2");
+            public static readonly int Dissolve = Shader.PropertyToID("_Dissolve");
+            public static readonly int Stage = Shader.PropertyToID("_Stage");
+            public static readonly int Impact = Shader.PropertyToID("_Impact");
+            public static readonly int Shock = Shader.PropertyToID("_Shock");
+            public static readonly int Lobby = Shader.PropertyToID("_Lobby");
+            public static readonly int Mode = Shader.PropertyToID("_Mode");
+        }
+
         public static Mesh Quad {
             get {
                 if (quad) return quad;
@@ -27,10 +51,10 @@ namespace Suika.UI
 
         /// <summary>Values that every full-screen pass needs. The canvas height is one.</summary>
         public static void Canvas(MaterialPropertyBlock props, RenderTexture target) {
-            props.SetMatrix("_FxProjection",
+            props.SetMatrix(StreetFx.Id.FxProjection,
                 GL.GetGPUProjectionMatrix(Matrix4x4.Ortho(-.5f, .5f, -.5f, .5f, -1, 1), true));
-            props.SetVector("_Canvas", new Vector4((float)target.width / target.height, 1f / target.height));
-            props.SetFloat("_Beat", Time.unscaledTime * 2);
+            props.SetVector(StreetFx.Id.Canvas, new Vector4((float)target.width / target.height, 1f / target.height));
+            props.SetFloat(StreetFx.Id.Beat, Time.unscaledTime * 2);
         }
 
         public static Vector2 FromFrame(Vector2 spot) => new((spot.x - 270) / 960, (480 - spot.y) / 960);
@@ -98,18 +122,18 @@ namespace Suika.UI
             var clip = new Vector4(-168f / 960, (480 - VaultView.CaseFloor) / 960, 168f / 960, 268f / 960);
             if (active) {
                 StreetFx.Canvas(paint, target);
-                paint.SetVectorArray("_Waves", waveData);
-                paint.SetVectorArray("_WaveColors", waveInks);
-                paint.SetVector("_Burst", new Vector4(burst.Spot.x, burst.Spot.y, now - burst.Start,
+                paint.SetVectorArray(StreetFx.Id.Waves, waveData);
+                paint.SetVectorArray(StreetFx.Id.WaveColors, waveInks);
+                paint.SetVector(StreetFx.Id.Burst, new Vector4(burst.Spot.x, burst.Spot.y, now - burst.Start,
                     now - burst.Start < WaveLife ? burst.Strength : 0));
-                paint.SetVector("_Focus", new Vector4(0, -.12f));
-                paint.SetVector("_Clip", clip);
-                paint.SetFloat("_Spray", spray);
-                paint.SetFloat("_Danger", danger);
-                paint.SetFloat("_LossY", (480 - VaultView.LossLine) / 960);
-                paint.SetColor("_Key0", new Color32(104, 62, 0, 255));
-                paint.SetColor("_Key1", new Color32(150, 10, 78, 255));
-                paint.SetColor("_Key2", new Color32(104, 10, 18, 255));
+                paint.SetVector(StreetFx.Id.Focus, new Vector4(0, -.12f));
+                paint.SetVector(StreetFx.Id.Clip, clip);
+                paint.SetFloat(StreetFx.Id.Spray, spray);
+                paint.SetFloat(StreetFx.Id.Danger, danger);
+                paint.SetFloat(StreetFx.Id.LossY, (480 - VaultView.LossLine) / 960);
+                paint.SetColor(StreetFx.Id.Key0, new Color32(104, 62, 0, 255));
+                paint.SetColor(StreetFx.Id.Key1, new Color32(150, 10, 78, 255));
+                paint.SetColor(StreetFx.Id.Key2, new Color32(104, 10, 18, 255));
                 commands.DrawMesh(StreetFx.Quad, Matrix4x4.identity, fx, 0, StreetFx.Well, paint);
             }
             DrawGhosts(now, clip);
@@ -126,9 +150,9 @@ namespace Suika.UI
                     var ink = layer switch { 0 => VaultTheme.Cream, 1 => VaultTheme.Hot, 2 => VaultTheme.Spray, _ => VaultTheme.Gold };
                     paint.SetMatrix(Projection, projection);
                     paint.SetColor(Tint, ink);
-                    paint.SetVector("_Clip", clip);
-                    paint.SetVector("_Canvas", new Vector4(.5625f, 1f / target.height));
-                    paint.SetFloat("_Dissolve", Mathf.Clamp01(t * 1.7f - .7f + .12f * layer));
+                    paint.SetVector(StreetFx.Id.Clip, clip);
+                    paint.SetVector(StreetFx.Id.Canvas, new Vector4(.5625f, 1f / target.height));
+                    paint.SetFloat(StreetFx.Id.Dissolve, Mathf.Clamp01(t * 1.7f - .7f + .12f * layer));
                     commands.DrawMesh(coins[ghost.Tier], Matrix4x4.TRS(
                         new Vector3(ghost.Spot.x - 270, 480 - ghost.Spot.y, 0),
                         Quaternion.Euler(0, 0, (layer - 1) * 7 * rise), Vector3.one * zoom), fx, 0, StreetFx.Echo, paint);
@@ -151,10 +175,10 @@ namespace Suika.UI
                     printed.Create();
                 }
                 StreetFx.Canvas(paint, printed);
-                paint.SetTexture("_Stage", target);
-                paint.SetFloat("_Impact", held);
-                paint.SetVector("_Shock", new Vector4(shock.Spot.x, shock.Spot.y, Time.unscaledTime - shock.Start, shock.Strength));
-                paint.SetColor("_Key0", VaultTheme.Berry);
+                paint.SetTexture(StreetFx.Id.Stage, target);
+                paint.SetFloat(StreetFx.Id.Impact, held);
+                paint.SetVector(StreetFx.Id.Shock, new Vector4(shock.Spot.x, shock.Spot.y, Time.unscaledTime - shock.Start, shock.Strength));
+                paint.SetColor(StreetFx.Id.Key0, VaultTheme.Berry);
                 commands.SetRenderTarget(printed);
                 commands.DrawMesh(StreetFx.Quad, Matrix4x4.identity, fx, 0, StreetFx.Print, paint);
             }

@@ -41,6 +41,8 @@ namespace Suika.UI
         internal const float LossLine = Floor - 6.4f * Unit, CaseFloor = Floor;
         const float HeldHeight = 9.5f;
         Label scoreText, alert;
+        string hint = "", alertText = "";
+        int alertKey;
         VisualElement field, guide;
         VaultToken next;
         int page;
@@ -375,14 +377,9 @@ namespace Suika.UI
             landing = Floor;
             aimX = Width / 2 + x * Unit;
             payoutPieces.Clear();
-            alert.style.color = Cream;
-            alert.style.fontSize = 21;
             sprayLeft = run.SprayLeft;
-            if (run.Drops == 0)
-                alert.text = Application.isMobilePlatform ?
-                    profile.motion ? "Tilt or drag, then shake or release" : "Drag to aim, release to drop" :
-                    "A / D + Space, or point and click";
-            else alert.text = "";
+            hint = run.Drops != 0 ? "" : !Application.isMobilePlatform ? "A / D + Space, or point and click" :
+                profile.motion ? "Tilt or drag, then shake or release" : "Drag to aim, release to drop";
             next?.Face(DropperSpawnSequenceService.GetTier(config.Seed, config.NextSpawnIndex + 1, config.SpawnTierCount), 52);
             stage.Begin(aimX);
             guide.visible = ready;
@@ -419,9 +416,12 @@ namespace Suika.UI
             float size = diameter * Unit;
             // Give each non-mergeable burst piece a stable face as the UI pool cycles.
             int face = item.CanMerge != 0 ? item.Tier : (entity.Index % 5 == 0 ? 2 : 5);
-            if (!births.TryGetValue(entity, out float born)) births[entity] = born = Time.unscaledTime;
             // Only merged coins pop in, so a dropped coin never appears to change size.
-            float zoom = item.ChainDepth == 0 ? 1 : 0.6f + 0.4f * Overshoot((Time.unscaledTime - born) / 0.28f);
+            float zoom = 1;
+            if (item.ChainDepth != 0) {
+                if (!births.TryGetValue(entity, out float born)) births[entity] = born = Time.unscaledTime;
+                zoom = 0.6f + 0.4f * Overshoot((Time.unscaledTime - born) / 0.28f);
+            }
             var spot = ToFrame(x, y);
             if (capture) payoutPieces.Add(new PayoutPiece(face, spot, size, degrees, item.CanMerge == 0, item.ChainDepth));
             var tint = warning && Mathf.Sin(Time.time * 16) > 0 ? Danger : Color.white;
@@ -442,19 +442,23 @@ namespace Suika.UI
             laserGlow.style.opacity = countdown < float.PositiveInfinity
                 ? .62f + .38f * Mathf.Sin(Time.unscaledTime * 17) : .24f;
             alert.style.translate = new Translate(countdown < float.PositiveInfinity ? 4 * Mathf.Sin(Time.unscaledTime * 38) : 0, 0);
-            if (countdown < float.PositiveInfinity) {
-                alert.text = $"Overflow in {Mathf.Max(1, Mathf.CeilToInt(countdown))}";
-                alert.style.color = Danger;
-                alert.style.fontSize = 34;
-            }
-            else if (sprayLeft > 0) {
-                alert.text = $"WOMBO COMBO  {sprayLeft:0.0}s";
-                alert.style.color = Gold;
-                alert.style.fontSize = 34;
-            }
+            Alert(countdown);
             stage.End();
             guide.style.translate = new Translate(aimX - 3, 0);
             guide.style.height = Mathf.Max(0, landing - 212);
+        }
+
+        // Format only when the shown number changes, so an active warning doesn't allocate every frame.
+        void Alert(float countdown) {
+            bool overflow = countdown < float.PositiveInfinity, combo = !overflow && sprayLeft > 0;
+            int key = overflow ? -Mathf.Max(1, Mathf.CeilToInt(countdown)) : combo ? Mathf.CeilToInt(sprayLeft * 10) : 0;
+            if (key != alertKey) {
+                alertKey = key;
+                alertText = overflow ? $"Overflow in {-key}" : combo ? $"WOMBO COMBO  {key / 10f:0.0}s" : "";
+            }
+            alert.text = key == 0 ? hint : alertText;
+            alert.style.color = overflow ? Danger : combo ? Gold : Cream;
+            alert.style.fontSize = key == 0 ? 21 : 34;
         }
 
         public void Results(VaultRun run, int score, string matchId) {

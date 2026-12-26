@@ -445,7 +445,8 @@ namespace Suika.UI
             float w = layout.width, h = layout.height;
             if (panel == null || !(w > 1 && h > 1) || resolvedStyle.display == DisplayStyle.None) return;
             if (!fx && !(fx = StreetFx.Material())) return;
-            int height = Mathf.Clamp(Screen.height, 480, 1080);
+            // The backdrop is soft art behind the frame, so phones print it smaller.
+            int height = Mathf.Clamp(Screen.height, 480, Application.isMobilePlatform ? 960 : 1080);
             int width = Mathf.Clamp(Mathf.RoundToInt(height * w / h), 64, 2560);
             if (!target || target.width != width || target.height != height) {
                 screen.image = null;
@@ -464,12 +465,12 @@ namespace Suika.UI
                 _ => Inks(new(24, 66, 84, 255), new(24, 66, 84, 255), 0)
             };
             StreetFx.Canvas(paint, target);
-            paint.SetTexture("_Lobby", lobby);
-            paint.SetFloat("_Mode", (int)Look);
-            paint.SetVector("_Focus", focus);
-            paint.SetColor("_Key0", first);
-            paint.SetColor("_Key1", second);
-            paint.SetColor("_Key2", Cream);
+            paint.SetTexture(StreetFx.Id.Lobby, lobby);
+            paint.SetFloat(StreetFx.Id.Mode, (int)Look);
+            paint.SetVector(StreetFx.Id.Focus, focus);
+            paint.SetColor(StreetFx.Id.Key0, first);
+            paint.SetColor(StreetFx.Id.Key1, second);
+            paint.SetColor(StreetFx.Id.Key2, Cream);
             commands.Clear();
             commands.SetRenderTarget(target);
             commands.DrawMesh(StreetFx.Quad, Matrix4x4.identity, fx, 0, StreetFx.Backdrop, paint);

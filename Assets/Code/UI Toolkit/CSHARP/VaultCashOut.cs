@@ -52,22 +52,16 @@ namespace Suika.UI
             if (payoutPieces.Count == 0)
                 payoutPieces.Add(new PayoutPiece(2, new Vector2(270, 470), 0, 0, false, 0));
 
-            var shade = Shape(new Color(0.015f, .024f, .07f, .62f), 0);
-            Inset(shade, 0, 0, 0, 0);
-            frame.Add(shade);
             var smokeTexture = Resources.Load<Texture2D>("CashSmoke");
-            var noteTexture = Resources.Load<Texture2D>("CashBill");
             // For a large spray, nearby pieces pop together into a bundle.
             int count = Mathf.Min(36, payoutPieces.Count);
             var smoke = new Image[count];
-            var notes = new Image[count];
             var origins = new Vector2[count];
             for (int i = 0; i < count; i++) {
                 var piece = payoutPieces[i * payoutPieces.Count / count];
                 origins[i] = piece.Point;
                 float size = Mathf.Clamp(piece.Size * 1.25f, 64, 210);
                 smoke[i] = PayoutSprite(smokeTexture, size, size);
-                notes[i] = PayoutSprite(noteTexture, 230, 115);
             }
             var caption = Heading($"ROUND {run.Round}   •   UNBANKED", 175, 25, 50);
             caption.style.color = Spray;
@@ -85,7 +79,6 @@ namespace Suika.UI
                 float elapsed = Time.unscaledTime - start;
                 float spacing = Sweep / Mathf.Max(1, count - 1);
                 float tail = spacing * (count - 1);
-                shade.style.opacity = Mathf.SmoothStep(0, 1, elapsed / (tail + .52f));
                 stage.Begin(aimX, Mathf.Clamp01((elapsed - tail - Pop) / Flight));
                 for (int i = 0; i < payoutPieces.Count; i++) {
                     var piece = payoutPieces[i];
@@ -96,7 +89,6 @@ namespace Suika.UI
                     stage.Piece(piece.Face, piece.Point, piece.Size * scale, piece.Angle, piece.Chip,
                         piece.Depth, Color.white);
                 }
-                stage.End();
 
                 int landed = 0;
                 for (int i = 0; i < count; i++) {
@@ -115,22 +107,12 @@ namespace Suika.UI
                     if (age < 0) continue;
                     float t = Mathf.Clamp01(age / Flight);
                     if (t >= 1) landed++;
-                    var note = notes[i];
-                    note.visible = true;
-                    float arc = Mathf.Sin(Mathf.PI * t);
-                    float side = i % 2 == 0 ? -1 : 1;
-                    // Rise out of the smoke, bank sideways, then settle in alternating layers.
-                    float stackY = 614 - i * Mathf.Min(12, 174f / count);
-                    float x = Mathf.Lerp(origin.x, 270 + side * 10, t) + side * 74 * arc;
-                    float y = Mathf.Lerp(origin.y, stackY, t) - Mathf.Min(290, origin.y * .72f) * arc;
-                    note.style.translate = new Translate(x, y);
-                    note.style.rotate = new Rotate(side * (4 + 32 * arc * Mathf.Cos(t * 5)));
-                    float scale = Mathf.SmoothStep(.12f, 1, t * 1.45f);
-                    note.style.scale = new Scale(new Vector3(scale, scale * (1 - .48f * arc), 1));
+                    stage.CashBundle(i, count, origin, t);
                 }
+                stage.End();
                 if (last != landed) {
                     last = landed;
-                    counter.text = Cash((long)amount * landed / count);
+                    counter.text = Cash((long)((decimal)amount * landed / count));
                     counter.style.fontSize = Mathf.Min(84, 530 / counter.text.Length);
                 }
                 if (elapsed < tail + Pop + Flight + .2f) return;

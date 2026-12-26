@@ -140,6 +140,12 @@ namespace Suika.UI
             float held = Mathf.Max(impact, spray * .16f);
             bool active = fx && !Calm && held > .02f;
             if (active) {
+                // The stage follows the window size, so the print has to as well.
+                if (printed && printed.width != target.width) {
+                    screen.image = target;
+                    Object.Destroy(printed);
+                    printed = null;
+                }
                 if (!printed) {
                     printed = new RenderTexture(target.width, target.height, 0) { name = "Dock print" };
                     printed.Create();

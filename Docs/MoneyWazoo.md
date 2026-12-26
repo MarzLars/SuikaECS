@@ -15,7 +15,7 @@ Two Unity 7000.0.0b2 faults shape the setup. Burst-compiled sphere contacts prod
 Cash Out freezes the board and shows the unbanked total. After the bill animation, choose either option.
 
 - **Bank & Finish** transfers the full pot to the wallet once and ends the run.
-- **Upgrade & Continue** offers three different upgrades. Select one to preview the cost and remaining pot, then confirm or bank instead. The price comes out of the pot. The next board starts with the remainder and all upgrades purchased in this run. Earn new cash on that board before cashing out again.
+- **Upgrade shop** offers three different upgrades. Tap to buy, and repeat to stack levels. Prices come out of the pot. The next board starts with the remainder and every upgrade purchased in this run. Unspent cash also multiplies the next board's earnings: +0.1x per $10 after round 1, +1x per $10 after round 2, then blocks ten times larger each round. The pot itself is never multiplied. Earn new cash on that board before cashing out again.
 
 There is no fixed round limit. Overflow takes priority over a simultaneous cash-out request. Overflow, forfeiting or ending the session loses the entire unbanked pot and all temporary upgrades. They are never saved to the profile or applied to seeded matches.
 

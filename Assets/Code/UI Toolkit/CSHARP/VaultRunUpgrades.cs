@@ -16,69 +16,69 @@ namespace Suika.UI
         };
 
         void ChooseUpgrade(EndlessRun run) {
-            Page("Risk it again?");
-            var pot = Heading(Cash(run.Stash), 124, 50, 70);
-            pot.style.fontSize = Mathf.Min(50, 520 / pot.text.Length);
-            Text($"Unbanked   •   Choose one for round {run.Round + 1}", 194, 20, Spray, 40);
-            Text("Upgrades stack until you bank or lose.", 232, 18, Soft, 39);
-
+            Page("Upgrade shop");
+            var pot = Heading("", 119, 48, 66);
+            Text("Tap to buy • Repeat to stack levels", 184, 19, Spray, 36);
+            Text("Upgrades last until you bank or overflow.", 218, 17, Soft, 34);
             var cards = new VaultButton[3];
-            var summary = Text("Select an upgrade to see your remaining cash.", 623, 18, Cream, 52);
-            int selected = -1;
-            var go = (VaultButton)ActionButton("CHOOSE AN UPGRADE", 694, () => {
-                if (selected < 0) return;
-                var perk = run.Offer(selected);
-                // Pay behind the closed doors, so a refused change can never charge the pot.
-                Go(Cut.Doors, () => {
-                    if (!run.Buy(perk)) return;
-                    Start = new Request {
-                        seed = (uint)Random.Range(1, int.MaxValue), continuation = run
-                    };
-                }, EndlessScene(run.Round + 1, PerkInfo(perk).effect), .85f);
-            }, true);
-            go.SetEnabled(false);
-            ActionButton("Bank & finish", 783, () => BankRun(run));
+            var prices = new Label[3];
+            var summary = Text("", 578, 22, Gold, 45);
+            var rule = Text($"+{run.BlockBonus:#,0.#}x per {Cash(run.BlockSize)} left unspent", 623, 18, Cream, 44);
+            rule.style.fontSize = Mathf.Min(18, 740 / rule.text.Length);
+            ActionButton($"PLAY ROUND {run.Round + 1}", 684, () => Go(Cut.Doors, () => {
+                if (Start != null || !run.Continue()) return;
+                Start = new Request {
+                    seed = (uint)Random.Range(1, int.MaxValue), continuation = run
+                };
+            }, EndlessScene(run.Round + 1, $"{run.NextMultiplier:#,0.#}x earnings"), .85f), true);
+            var bank = (VaultButton)ActionButton("Bank & finish", 768, () => BankRun(run));
+            Text("Overflow loses all unbanked cash.", 836, 17, Soft, 40);
 
-            void Select(int index) {
-                selected = index;
+            void Refresh() {
+                pot.text = Cash(run.Stash);
+                pot.style.fontSize = Mathf.Min(48, 540 / pot.text.Length);
+                summary.text = $"Next round earnings   {run.NextMultiplier:#,0.#}x";
+                summary.style.fontSize = Mathf.Min(22, 770 / summary.text.Length);
+                bank.SetEnabled(run.Stash > 0);
+                bank.Caption.text = run.Stash > 0 ? "Bank & finish" : "No cash left to bank";
                 for (int i = 0; i < cards.Length; i++) {
-                    bool active = i == selected;
-                    cards[i].style.scale = new Scale(Vector3.one * (active ? 1.035f : 1));
-                    cards[i].Caption.style.color = active ? Gold : Cream;
-                    cards[i].style.opacity = active ? 1 : .76f;
+                    var perk = run.Offer(i);
+                    var info = PerkInfo(perk);
+                    long cost = run.Price(perk);
+                    cards[i].Caption.text = $"{info.name}   Lv. {run.Level(perk)}\n{info.effect}";
+                    prices[i].text = cost > 0 ? Cash(cost) : "-";
+                    prices[i].style.fontSize = Mathf.Min(22, 105 / prices[i].text.Length);
+                    cards[i].SetEnabled(cost > 0 && cost <= run.Stash);
                 }
-                long cost = run.Price(run.Offer(index));
-                summary.text = $"{Cash(cost)} spent   •   {Cash(run.Stash - cost)} at risk next round";
-                go.Caption.text = $"SPEND {Cash(cost)} & PLAY";
-                go.SetEnabled(true);
             }
 
             for (int i = 0; i < cards.Length; i++) {
-                int index = i;
                 var perk = run.Offer(i);
                 var info = PerkInfo(perk);
-                var card = new VaultButton(() => Select(index),
-                    $"{info.name}   Lv. {run.Level(perk) + 1}\n{info.effect}", Ocean, 18);
+                var card = new VaultButton(() => {
+                    if (Start != null || !run.Buy(perk)) return;
+                    Refresh();
+                }, "", Ocean, 18);
                 cards[i] = card;
-                Box(card, 50, 282 + i * 112, 440, 101);
-                Inset(card.Caption, 78, 0, 78, 0);
+                Box(card, 50, 258 + i * 106, 440, 97);
+                Inset(card.Caption, 74, 0, 83, 0);
                 card.Caption.style.unityTextAlign = TextAnchor.MiddleLeft;
                 Token(card.Caption.parent, info.icon, 39, 44, 54);
-                var price = new Label(Cash(run.Price(perk))) { pickingMode = PickingMode.Ignore };
+                var price = prices[i] = new Label { pickingMode = PickingMode.Ignore };
                 Box(price, 334, 19, 82, 54);
-                price.style.fontSize = Mathf.Min(22, 102 / price.text.Length);
                 Marker(price);
                 price.style.color = Gold;
                 price.style.unityTextAlign = TextAnchor.MiddleRight;
                 card.Caption.parent.Add(price);
                 frame.Add(card);
             }
+            Refresh();
         }
 
         void AnnounceUpgrade(EndlessRun run) {
-            var perk = PerkInfo(run.LastPick);
-            var banner = Text($"{perk.name} Lv. {run.Level(run.LastPick)}   •   {perk.effect}",
-                287, 18, Gold, 48);
+            string message = run.Purchases == 0 ? "Cash carried forward" :
+                run.Purchases == 1 ? "1 upgrade purchased" : $"{run.Purchases} upgrades purchased";
+            var banner = Text(message, 287, 18, Gold, 48);
             Outline(banner, 1.5f, Brown);
             float start = Time.unscaledTime;
             tickers.Add(() => {

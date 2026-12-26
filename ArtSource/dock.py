@@ -94,6 +94,8 @@ with (res/'Dock.bytes').open('wb') as out:
             o=objects[0]
             o.location=((t%3-1)*100,80-(t//3)*130 if name.startswith('Coin') else -165,0)
             o.scale=(90,)*3 if name.startswith('Coin') else (25,)*3
+layers['Cash'][0].location=(0,-248,0)
+layers['Cash'][0].scale=(210,)*3
 # Show the open safe in Blender. Runtime animates these layers independently.
 for key,dx,dy in [('Wheel',0,-108),('Left',-190,0),('Right',190,0),('Emitters',0,109.2)]:
     for o in layers[key]: o.location += Vector((dx,dy,0))

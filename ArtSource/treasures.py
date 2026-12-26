@@ -217,7 +217,44 @@ def diamond(small=False):
     t.loft(rings,[ICE]*(len(rings)-1),[ICE,ICE],True)
     return t
 
+def cash():
+    """A strapped bundle, including the exposed edges of the paper and a raised seal."""
+    t=Treasure()
+    forest=('Banknote shadow','064331',255)
+    mint=('Mint rag paper','BDFFB0',255)
+    green=('Dollar green','1CDB71',255)
+    teal=('Banknote ink','008254',255)
+    cream=('Linen strap','FFF0B0',255)
+    def slab(w,h,z,d,mat,x=0,y=0,cut=.034):
+        t.plate(octagon(w,h,cut),z,d,mat,.018,(x,y))
+    # Slightly staggered edges catch the light when the bundle banks.
+    slab(1,.457,0,.128,forest)
+    for k in range(5):
+        slab(1+.007*sin(3*k),.465,.048*k-.095,.021,mint if k%2==0 else green,.008*cos(4*k))
+    slab(1,.47,.128,.014,green)
+    slab(.97,.438,.145,.006,mint)
+    slab(.925,.398,.154,.005,forest,cut=.083)
+    slab(.897,.369,.161,.004,teal,cut=.085)
+    slab(.849,.322,.168,.005,green,cut=.13)
+    for side in (-1,1):
+        x=side*.567
+        slab(.102,.482,.022,.162,GOLD,x,cut=.012)
+        slab(.069,.488,.022,.17,cream,x,cut=.01)
+        for y in (-.24,.24):
+            t.plate([(0,.087),(.067,0),(0,-.087),(-.067,0)],.176,.006,mint,.04,(side*.791,y))
+    for radius,z,mat in [(.383,.18,forest),(.352,.194,PALE),(.313,.207,teal)]:
+        t.plate([(radius*cos(j*tau/20),radius*sin(j*tau/20)) for j in range(20)],z,.009,mat)
+    # Chunky dollar emblem on the face of the seal.
+    slab(.027,.277,.224,.007,PALE,cut=.008)
+    glyph=[(.19,.15),(.125,.218),(-.117,.218),(-.19,.15),(-.19,.048),(-.126,-.021),
+           (.079,-.063),(.079,-.126),(-.075,-.126),(-.105,-.089),(-.207,-.123),
+           (-.13,-.22),(.117,-.22),(.19,-.15),(.19,-.026),(.13,.03),(-.077,.07),
+           (-.077,.126),(.078,.126),(.108,.09)]
+    t.plate(glyph,.247,.023,GOLD,.09)
+    return t
+
 def build(layers):
+    cash().finish('Vault cash bundle','Cash',layers)
     for i,(name,fn,tilt) in enumerate([
         ('Copper star',star,.09),('Silver lock',padlock,.03),('Golden skull',skull,.04),
         ('Emerald',emerald,.10),('Ruby crown',crown,.20),('Blue diamond',diamond,.32)]):

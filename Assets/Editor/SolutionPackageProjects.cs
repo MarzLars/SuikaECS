@@ -27,13 +27,17 @@ static class SolutionPackageProjects {
         var known = new HashSet<string>(listed);
         var missing = new SortedSet<string>();
 
-        foreach (var project in listed.Where(path => path.StartsWith("Assets/"))) {
-            var file = Path.Combine(root, project);
+        // SDK projects reference each other, so theirs are followed too.
+        var queue = new Queue<string>(listed.Where(path => path.StartsWith("Assets/") || Sdks.Any(path.Contains)));
+        while (queue.Count > 0) {
+            var file = Path.Combine(root, queue.Dequeue());
             if (!File.Exists(file)) continue;
             foreach (Match reference in Regex.Matches(File.ReadAllText(file), "<ProjectReference Include=\"([^\"]+)\"")) {
                 var full = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(file), reference.Groups[1].Value));
                 var relative = Path.GetRelativePath(root, full).Replace('\\', '/');
-                if (File.Exists(full) && !known.Contains(relative) && Sdks.Any(relative.Contains)) missing.Add(relative);
+                if (!File.Exists(full) || !Sdks.Any(relative.Contains) || !known.Add(relative)) continue;
+                missing.Add(relative);
+                queue.Enqueue(relative);
             }
         }
 

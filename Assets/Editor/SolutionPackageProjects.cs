@@ -6,7 +6,7 @@ using UnityEditor;
 
 /// <summary>
 /// Rider only resolves a package's types when that package's project is in the solution, and the
-/// generated solution leaves them out. Adds every project the game's own projects reference, after
+/// generated solution leaves them out. Adds every project the game's runtime projects reference, after
 /// each script reload.
 /// </summary>
 [InitializeOnLoad]
@@ -24,7 +24,8 @@ static class SolutionPackageProjects {
         var known = new HashSet<string>(listed);
         var missing = new SortedSet<string>();
 
-        foreach (var project in listed.Where(path => path.StartsWith("Assets/"))) {
+        // Editor projects are skipped: they reference nearly every package, tests included.
+        foreach (var project in listed.Where(path => path.StartsWith("Assets/") && !path.Contains("-Editor"))) {
             var file = Path.Combine(root, project);
             if (!File.Exists(file)) continue;
             foreach (Match reference in Regex.Matches(File.ReadAllText(file), "<ProjectReference Include=\"([^\"]+)\"")) {

@@ -4,25 +4,26 @@
         <engine:VisualElement name="MoneyWazoo" class="wordmark" picking-mode="Ignore"/>
         <engine:VisualElement name="LoginCoins" picking-mode="Ignore" class="coins"/>
         <engine:VisualElement name="MainMenuContainer" class="card">
-            <engine:Label text="Drop coins. Match pairs. Chain combos." class="card-text"/>
+            <engine:Label text="@login.tagline" class="card-text"/>
             <engine:VisualElement name="LoginButtonsElement" class="stack">
-                <engine:Button name="GuestPlayButton" text="PLAY AS GUEST" class="suika-button button-play"/>
-                <engine:Button name="ConnectAccountButton" text="UNITY SIGN-IN" class="suika-button button-blue"/>
+                <engine:Button name="GuestPlayButton" text="@login.guest" class="suika-button button-play"/>
+                <engine:Button name="ConnectAccountButton" text="@login.unitySignIn" class="suika-button button-blue"/>
             </engine:VisualElement>
-            <engine:Button name="SignUpInfoButton" text="PLAY OFFLINE" class="suika-button button-violet button-small"/>
+            <engine:Button name="SignUpInfoButton" text="@login.offline" class="suika-button button-violet button-small"/>
             <engine:VisualElement name="SignUpInfoPopUp" class="card popup" style="display: none;">
-                <engine:Label text="ABOUT ACCOUNT SYNC" class="card-title"/>
-                <engine:Label text="Sign in to save your progress in the cloud and compete on the leaderboards." class="card-text"/>
-                <engine:Button name="ClosePopUpButton" text="CLOSE" class="suika-button button-blue button-small"/>
+                <engine:Label text="@login.syncTitle" class="card-title"/>
+                <engine:Label text="@login.syncText" class="card-text"/>
+                <engine:Button name="ClosePopUpButton" text="@login.close" class="suika-button button-blue button-small"/>
             </engine:VisualElement>
         </engine:VisualElement>
         <engine:VisualElement name="SignInElement" class="full-screen modal" style="display: none;">
             <engine:VisualElement name="SignInBackground" class="card">
-                <engine:Label text="CHOOSE SIGN-IN" class="card-title"/>
+                <engine:Label text="@login.choose" class="card-title"/>
                 <engine:VisualElement name="SignUpButtonContainer" class="stack">
-                    <engine:Button name="ButtonUnityID" text="CONTINUE WITH UNITY" class="suika-button button-play"/>
+                    <engine:Button name="ButtonUnityID" text="@login.withUnity" class="suika-button button-play"/>
+                    <engine:Button name="ButtonGooglePlay" text="@login.withGoogle" class="suika-button button-blue button-small" style="display: none;"/>
                 </engine:VisualElement>
-                <engine:Button name="ButtonClose" text="BACK" class="suika-button button-blue button-small"/>
+                <engine:Button name="ButtonClose" text="@login.back" class="suika-button button-blue button-small"/>
             </engine:VisualElement>
         </engine:VisualElement>
     </engine:VisualElement>

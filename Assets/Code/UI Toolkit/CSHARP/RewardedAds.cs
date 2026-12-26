@@ -140,11 +140,11 @@ namespace Suika.UI
             screen.style.justifyContent = Justify.Center;
             clock = new Label();
             clock.style.color = Cream;
-            clock.style.fontSize = 28;
+            Access.Size(clock, 28);
             clock.style.marginBottom = 24;
             screen.Add(clock);
-            var close = new Button(Close) { text = "Close ad" };
-            close.style.fontSize = 22;
+            var close = new Button(Close) { text = L.T("ad.close") };
+            Access.Size(close, 22);
             screen.Add(close);
             root.Add(screen);
         }
@@ -152,7 +152,7 @@ namespace Suika.UI
         public void Tick() {
             if (screen == null) return;
             float left = Duration - (Time.unscaledTime - start);
-            string text = left > 0 ? $"TEST AD  •  reward in {Mathf.CeilToInt(left)}" : "TEST AD  •  reward earned";
+            string text = left > 0 ? L.F("ad.waiting", Mathf.CeilToInt(left)) : L.T("ad.earned");
             if (clock.text != text) clock.text = text;
         }
 

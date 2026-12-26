@@ -1,3 +1,4 @@
+using Suika.UI;
 using UnityEngine;
 using UnityEngine.UIElements;
 namespace Suika.Scripts.Login_and_AccountManagement
@@ -140,7 +141,7 @@ namespace Suika.Scripts.Login_and_AccountManagement
         {
             linkButton.SetEnabled(!isLinked);
             unlinkButton.SetEnabled(isLinked);
-            linkButton.text = isLinked ? $"{buttonText} Linked" : $"Link {buttonText}";
+            linkButton.text = L.F(isLinked ? "account.linked" : "account.link", buttonText);
             unlinkButton.style.unityBackgroundImageTintColor = isLinked ? new StyleColor(Color.white): new StyleColor(Color.grey);
         }
         
@@ -170,7 +171,7 @@ namespace Suika.Scripts.Login_and_AccountManagement
         
         public void SetPlayerID(string playerID)
         {
-            m_PlayerIDLabel.text = $"PLAYER ID: {playerID}";
+            m_PlayerIDLabel.text = L.F("account.playerId", playerID);
         }
         
         public void ShowTestSaveInfoPopUp()

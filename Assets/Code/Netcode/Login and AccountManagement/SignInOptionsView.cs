@@ -1,4 +1,5 @@
 using Suika.Scripts.Utilities;
+using Suika.UI;
 using UnityEngine;
 using UnityEngine.UIElements;
 using Logger = Suika.Scripts.Utilities.Logger;
@@ -23,6 +24,7 @@ namespace Suika.Scripts.Login_and_AccountManagement
         
         public Button ButtonClose => m_ButtonClose;
         public Button ButtonUnityID => m_ButtonUnityID;
+        public Button ButtonGooglePlay { get; private set; }
         
         VisualElement ResolveRoot()
         {
@@ -64,6 +66,9 @@ namespace Suika.Scripts.Login_and_AccountManagement
                 return false;
             }
 
+            L.Localize(m_Root);
+            Access.Apply(m_Root);
+            Access.ScaleText(m_Root);
             m_SignInOptions = m_Root.Q<VisualElement>("SignInElement");
             if (m_SignInOptions == null)
             {
@@ -94,6 +99,10 @@ namespace Suika.Scripts.Login_and_AccountManagement
                 return false;
             }
             
+            ButtonGooglePlay = signUpButtonContainer.Q<Button>("ButtonGooglePlay");
+            if (ButtonGooglePlay != null)
+                ButtonGooglePlay.style.display = GooglePlay.Available ? DisplayStyle.Flex : DisplayStyle.None;
+
             m_SignInOptions.style.display = DisplayStyle.None;
             return true;
         }

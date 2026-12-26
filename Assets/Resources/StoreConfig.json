@@ -1,0 +1,7 @@
+{
+  "removeAds": "remove_ads",
+  "packs": [
+    { "id": "cash_500", "cash": 500 },
+    { "id": "cash_3000", "cash": 3000 }
+  ]
+}

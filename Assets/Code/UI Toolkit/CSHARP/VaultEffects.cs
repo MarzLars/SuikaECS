@@ -40,6 +40,10 @@ namespace Suika.UI
         }
 
         Effect Spawn(Motion kind, int limit, Vector2 position, Vector2 velocity, float life) {
+            if (kind != Motion.Popup) {
+                if (Access.ParticleLevel == Access.Particles.Off) return null;
+                if (Access.ParticleLevel == Access.Particles.Few) limit = Mathf.Max(1, limit / 5);
+            }
             Effect effect = null;
             int count = 0;
             foreach (var candidate in effects) {
@@ -118,10 +122,10 @@ namespace Suika.UI
                 float t = effect.Age / effect.Life;
                 if (effect.Kind == Motion.Spark) effect.Velocity.y += 900 * step;
                 if (effect.Kind == Motion.Dust) effect.Velocity.y += 320 * step;
-                effect.Position += effect.Velocity * step;
+                if (Access.Motion || effect.Kind != Motion.Popup) effect.Position += effect.Velocity * step;
                 float zoom = effect.Kind switch {
                     Motion.Ring => 0.4f + 1.1f * t,
-                    Motion.Popup => .45f + .55f * Overshoot(t * 4),
+                    Motion.Popup => Access.Motion ? .45f + .55f * Overshoot(t * 4) : 1,
                     _ => 1 - 0.6f * t
                 };
                 var style = effect.Element.style;
@@ -131,15 +135,16 @@ namespace Suika.UI
             }
             if (field == null || shake <= 0) return;
             shake = Mathf.Max(0, shake - step * 24);
-            field.style.translate = new Translate(Random.Range(-shake, shake), Random.Range(-shake, shake));
+            float jolt = Access.Shake ? shake : 0;
+            field.style.translate = new Translate(Random.Range(-jolt, jolt), Random.Range(-jolt, jolt));
         }
 
         void Combo(int chain, Vector2 spot) {
             var effect = Spawn(Motion.Popup, PopupLimit, spot, new Vector2(0, -78), 1.05f);
             if (effect?.Element is not Label label) return;
             label.BringToFront();
-            label.text = $"COMBO x{chain}";
-            label.style.fontSize = 34;
+            label.text = L.F("play.combo", chain);
+            Access.Size(label, 34);
             label.style.color = chain >= 3 ? Gold : Spray;
         }
 
@@ -148,7 +153,7 @@ namespace Suika.UI
             if (effect?.Element is not Label label) return;
             label.BringToFront();
             label.text = text;
-            label.style.fontSize = 52;
+            Access.Size(label, 52);
             label.style.color = color;
         }
 
@@ -168,40 +173,45 @@ namespace Suika.UI
         public void Merge(VaultFx merge) {
             if (effectLayer == null) return;
             var spot = ToFrame(merge.Position.x, merge.Position.y);
+            // The printed hits and ghosts are bright, moving particles too.
+            var prints = Access.Flashing && Access.ParticleLevel == Access.Particles.Full ? stage : null;
+            if (merge.Kind is VaultFxKind.Wombo or VaultFxKind.Wazoo) Haptics.Heavy();
+            else if (merge.Chain > 1 || merge.Tier >= 4) Haptics.Medium();
+            else Haptics.Light();
             switch (merge.Kind) {
                 case VaultFxKind.Wombo:
-                    TapeShout("WOMBO COMBO  $  ", 360, Gold);
-                    Shout("WOMBO COMBO!", 360, Cream);
-                    stage?.Slam(1, spot);
+                    TapeShout(L.T("play.womboTape"), 360, Gold);
+                    Shout(L.T("play.wombo"), 360, Cream);
+                    prints?.Slam(1, spot);
                     shake = 9;
                     return;
                 case VaultFxKind.Wazoo:
-                    TapeShout("MONEY WAZOO  $$$  ", 420, Spray);
-                    Shout("MONEY WAZOO!", 420, Cream);
-                    stage?.Slam(1.3f, new Vector2(Width / 2, 600));
-                    stage?.Chain(5, new Vector2(Width / 2, 600));
+                    TapeShout(L.T("play.wazooTape"), 420, Spray);
+                    Shout(L.T("play.wazoo"), 420, Cream);
+                    prints?.Slam(1.3f, new Vector2(Width / 2, 600));
+                    prints?.Chain(5, new Vector2(Width / 2, 600));
                     for (int i = 0; i < 160; i++)
                         Dust(new Vector2(Random.Range(0, Width), Random.Range(200, Floor)), 1, 180);
                     shake = 14;
                     return;
                 case VaultFxKind.Popped:
                     Dust(spot, 8 + merge.Tier * 5, 220);
-                    stage?.Hit(merge.Tier, spot, sizes[merge.Tier] * Unit);
+                    prints?.Hit(merge.Tier, spot, sizes[merge.Tier] * Unit);
                     return;
             }
             Burst(spot, 6 + merge.Tier * 4, 200 + merge.Tier * 60);
             Spawn(Motion.Ring, RingLimit, spot, Vector2.zero, 0.3f);
             // The merge has already become the next tier. The top tier bursts, so it echoes itself.
             int echo = Mathf.Min(merge.Tier + 1, sizes.Length - 1);
-            stage?.Hit(echo, spot, sizes[echo] * Unit);
+            prints?.Hit(echo, spot, sizes[echo] * Unit);
             if (merge.Chain > 1) {
                 Combo(merge.Chain, spot);
-                stage?.Chain(merge.Chain, spot);
-                stage?.Slam(.22f * Mathf.Min(merge.Chain, 4), spot);
+                prints?.Chain(merge.Chain, spot);
+                prints?.Slam(.22f * Mathf.Min(merge.Chain, 4), spot);
             }
             if (merge.Tier >= 4) {
                 shake = 9;
-                stage?.Slam(.7f, spot);
+                prints?.Slam(.7f, spot);
             }
         }
 

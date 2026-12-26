@@ -1,4 +1,5 @@
 using System;
+using Suika.UI;
 using Suika.Scripts.Core;
 using Unity.Services.Authentication;
 using Unity.Services.Core;
@@ -46,9 +47,9 @@ namespace Suika.Scripts.Login_and_AccountManagement
         void UpdateUIForAuthState()
         {
             m_MainMenuLoginView.ShowMainMenu();
-            m_MainMenuLoginView.SignUpInfoButton.text = "PLAY OFFLINE";
-            m_MainMenuLoginView.GuestPlayButton.text = "PLAY AS GUEST";
-            m_MainMenuLoginView.ConnectAccountButton.text = IsSignedInWithLinkedAccount() ? "PLAY WITH UNITY" : "UNITY SIGN-IN";
+            m_MainMenuLoginView.SignUpInfoButton.text = L.T("login.offline");
+            m_MainMenuLoginView.GuestPlayButton.text = L.T("login.guest");
+            m_MainMenuLoginView.ConnectAccountButton.text = L.T(IsSignedInWithLinkedAccount() ? "login.playUnity" : "login.unitySignIn");
         }
 
         void SetupEventHandlers()

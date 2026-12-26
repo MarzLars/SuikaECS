@@ -3,6 +3,6 @@
     <engine:VisualElement name="BootTitleRoot" class="full-screen login-root">
         <engine:VisualElement name="MoneyWazoo" class="wordmark" picking-mode="Ignore"/>
         <engine:VisualElement name="BootCoins" class="coins"/>
-        <engine:Label text="Loading..." class="card-text"/>
+        <engine:Label text="@login.loading" class="card-text"/>
     </engine:VisualElement>
 </engine:UXML>

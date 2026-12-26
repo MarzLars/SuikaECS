@@ -40,6 +40,7 @@ namespace Suika.UI
 
         public void PlayCashOut(EndlessRun run) {
             long amount = run.Stash;
+            Haptics.Medium();
             // Retain the rendered stage underneath, with no clickable play controls.
             while (frame.childCount > 1) frame.RemoveAt(frame.childCount - 1);
             tickers.Clear();
@@ -63,20 +64,21 @@ namespace Suika.UI
                 float size = Mathf.Clamp(piece.Size * 1.25f, 64, 210);
                 smoke[i] = PayoutSprite(smokeTexture, size, size);
             }
-            var caption = Heading($"ROUND {run.Round}   •   UNBANKED", 175, 25, 50);
+            var caption = Heading(L.F("cash.unbanked", run.Round), 175, 25, 50);
             caption.style.color = Spray;
-            var counter = Heading("$0", 227, 84, 110);
+            var counter = Heading(Cash(0), 227, 84, 110);
             counter.name = "CollectedCash";
             counter.style.whiteSpace = WhiteSpace.NoWrap;
-            var bank = ActionButton("BANK & FINISH", 701, () => BankRun(run), true);
-            var risk = ActionButton("UPGRADE & CONTINUE", 784, () => Turn(() => ChooseUpgrade(run)));
+            var bank = ActionButton(L.T("cash.bank"), 701, () => BankRun(run), true);
+            var risk = ActionButton(L.T("cash.continue"), 784, () => Turn(() => ChooseUpgrade(run)));
             var hint = Text(LossWarning, 862, 18, Cream);
             bank.visible = risk.visible = hint.visible = false;
 
             int last = -1;
             float start = Time.unscaledTime;
             void Animate() {
-                float elapsed = Time.unscaledTime - start;
+                // Without animation, jump straight to the counted total.
+                float elapsed = Access.Motion ? Time.unscaledTime - start : 60;
                 float spacing = Sweep / Mathf.Max(1, count - 1);
                 float tail = spacing * (count - 1);
                 stage.Begin(aimX, Mathf.Clamp01((elapsed - tail - Pop) / Flight));
@@ -113,7 +115,7 @@ namespace Suika.UI
                 if (last != landed) {
                     last = landed;
                     counter.text = Cash((long)((decimal)amount * landed / count));
-                    counter.style.fontSize = Mathf.Min(84, 530 / counter.text.Length);
+                    Access.Size(counter, Mathf.Min(84, 530 / counter.text.Length));
                 }
                 if (elapsed < tail + Pop + Flight + .2f) return;
                 bank.visible = risk.visible = hint.visible = true;

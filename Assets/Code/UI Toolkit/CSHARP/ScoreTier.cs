@@ -11,18 +11,20 @@ namespace Suika.UI
     {
         public readonly struct Info
         {
-            public readonly string Name;
+            readonly string id;
+            public string Name => L.T("tier." + id);
             public readonly int Floor, Percent;
             public readonly Color Ink;
 
             public Info(string name, int floor, int percent, Color ink) {
-                Name = name;
+                id = name;
                 Floor = floor;
                 Percent = percent;
                 Ink = ink;
             }
 
-            public string Bonus => $"{Percent / 100f:0.##}x cash".Replace(',', '.');
+            public string Multiplier => $"{Percent / 100f:0.##}x".Replace(',', '.');
+            public string Bonus => L.F("tier.bonus", $"{Percent / 100f:0.##}".Replace(',', '.'));
         }
 
         public static readonly Info[] All = {

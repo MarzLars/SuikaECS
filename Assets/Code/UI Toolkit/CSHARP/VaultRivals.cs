@@ -53,46 +53,46 @@ namespace Suika.UI
             var plaque = new VaultPanel(VaultPanel.Style.Plaque);
             Box(plaque, 84, 22, 372, 66);
             frame.Add(plaque);
-            var engraving = Text("DEPOSIT BOXES", 26, 34, Brown, 58);
+            var engraving = Text(L.T("box.plaque"), 26, 34, Brown, 58);
             Marker(engraving);
 
             // Key tags hang from the cabinet and choose the wall.
-            string[] tags = { "RIVALS", "FRIENDS", "MY ROUNDS" };
+            string[] tags = { L.T("box.rivals"), L.T("box.friends"), L.T("box.rounds") };
             for (int i = 0; i < tags.Length; i++) {
                 var target = (Shelf)i;
                 bool active = target == shelf;
                 var tag = new VaultButton(() => {
                     if (!roomBusy && target != shelf) Turn(() => Room(target));
                 }, tags[i], active ? Primary : Ocean, 18);
-                Box(tag, 32 + i * 161, 98, 154, 50);
+                Box(tag, 32 + i * 161, 92, 154, 60);
                 frame.Add(tag);
             }
             roomNotice = Text("", 156, 17, Soft, 36);
 
-            var back = new VaultButton(() => Back(Home), "Lobby", Ocean, 20);
+            var back = new VaultButton(() => Back(Home), L.T("box.lobby"), Ocean, 20);
             Box(back, 20, 836, 128, 62);
             frame.Add(back);
-            var post = new VaultButton(() => Turn(PostBox), "PostBox", Ocean, 20);
+            var post = new VaultButton(() => Turn(PostBox), L.T("post.title"), Ocean, 20);
             Box(post, 392, 836, 128, 62);
             frame.Add(post);
 
             dial = new VaultDial(SpinDial);
             Box(dial, 189, 758, 162, 162);
             frame.Add(dial);
-            var caption = Text("SPIN FOR A RIVAL", 918, 19, Gold, 30);
+            var caption = Text(L.T("box.spin"), 918, 19, Gold, 30);
             Outline(caption, 1.5f, Brown);
             Pulse(dial);
             dial.SetEnabled(profile.Online);
             if (profile.Online) return true;
-            roomNotice.text = "The box room is closed.";
-            Text("Sign in from Account in the lobby to challenge other players.", 400, 23, Cream, 90);
+            roomNotice.text = L.T("box.closed");
+            Text(L.T("box.signIn"), 400, 23, Cream, 90);
             return false;
         }
 
         async void Room(Shelf shelf, string add = "") {
             if (!RoomShell(shelf)) return;
             int ticket = page;
-            roomNotice.text = "Unlocking the shelves…";
+            roomNotice.text = L.T("box.unlocking");
             try {
                 await profile.Sync();
                 if (ticket != page) return;
@@ -116,8 +116,8 @@ namespace Suika.UI
             catch (Exception ex) {
                 Debug.LogWarning(ex.Message);
                 if (ticket != page) return;
-                roomNotice.text = "The shelves are stuck.";
-                Box(ActionButton("Try again", 0, () => Turn(() => Room(shelf))), 130, 420, 280, 64);
+                roomNotice.text = L.T("box.stuck");
+                Box(ActionButton(L.T("box.retry"), 0, () => Turn(() => Room(shelf))), 130, 420, 280, 64);
             }
         }
 
@@ -141,11 +141,10 @@ namespace Suika.UI
             var holders = new List<Holder>();
             foreach (var match in matches)
                 if (match.format == 3 && match.theirs >= 0) holders.Add(HolderOf(match.opponent, match));
-            roomNotice.text = holders.Count == 0 ? "No boxes to crack yet. Spin to set the first score."
-                : "Pick a box. Higher shelves pay more per point.";
+            roomNotice.text = L.T(holders.Count == 0 ? "box.none" : "box.pick");
             var invitations = holders.FindAll(h => h.Match.direct);
             holders.RemoveAll(h => h.Match.direct);
-            if (invitations.Count > 0) AddShelf("SENT TO YOU", "", Hot, invitations);
+            if (invitations.Count > 0) AddShelf(L.T("box.sent"), "", Hot, invitations);
             AddTiers(holders);
         }
 
@@ -169,7 +168,7 @@ namespace Suika.UI
             Label Tag(string value, TextAnchor side) {
                 var label = new Label(value) { pickingMode = PickingMode.Ignore };
                 Inset(label, tier >= 0 ? 50 : 20, 0, 22, 3);
-                label.style.fontSize = 18;
+                Access.Size(label, 18);
                 label.style.color = ink;
                 label.style.unityTextAlign = side;
                 Marker(label);
@@ -222,71 +221,69 @@ namespace Suika.UI
             profile.Remember(names);
             profile.Remember(requests);
             FillFriendWall(new List<string>(names.Keys), new List<string>(requests.Keys), rivals);
-            if (refused) roomNotice.text = "That player ID did not work.";
-            else if (!string.IsNullOrEmpty(add)) roomNotice.text = "Friend request processed.";
+            if (refused) roomNotice.text = L.T("box.badId");
+            else if (!string.IsNullOrEmpty(add)) roomNotice.text = L.T("box.requested");
         }
 
         void FillFriendWall(List<string> friends, List<string> requests, VaultMatch[] rivals) {
             Shelves();
-            roomNotice.text = friends.Count == 0 ? "Hand a key to a friend to fill this wall."
-                : "Open a friend's box to beat or challenge them.";
+            roomNotice.text = L.T(friends.Count == 0 ? "box.handKey" : "box.openFriend");
             var holders = friends.ConvertAll(id => {
                 var holder = HolderOf(id, Array.Find(rivals, m => m.opponent == id && m.format == 3));
                 holder.Friend = true;
                 return holder;
             });
             if (requests.Count > 0) {
-                var grid = AddShelf("KNOCKING", "", Hot, new List<Holder>());
+                var grid = AddShelf(L.T("box.knocking"), "", Hot, new List<Holder>());
                 foreach (var id in requests)
                     grid.Add(new VaultBox(() => Turn(() => Room(Shelf.Friends, id)), atlas,
-                        profile.Known(id).Name, -1, "LET IN"));
+                        profile.Known(id).Name, -1, L.T("box.letIn")));
             }
             AddTiers(holders);
             var empty = holders.FindAll(h => h.Score < 0);
-            var last = AddShelf(empty.Count > 0 ? "NO SCORE YET" : "SPARE BOX", "", Soft, empty);
-            last.Add(new VaultBox(() => Turn(AddFriendPage), atlas, "New friend", -1, "+ ADD"));
+            var last = AddShelf(L.T(empty.Count > 0 ? "box.noScore" : "box.spare"), "", Soft, empty);
+            last.Add(new VaultBox(() => Turn(AddFriendPage), atlas, L.T("box.newFriend"), -1, L.T("box.add")));
         }
 
         void AddFriendPage() {
             if (!RoomShell(Shelf.Friends)) return;
-            Text("CUT A NEW KEY", 214, 30, Gold);
-            Text("Swap player IDs with a friend. They get a box on your wall once both of you accept.", 268, 20, Cream, 90);
-            ActionButton("Copy my player ID", 384, () => {
+            Text(L.T("box.cutKey"), 214, 30, Gold);
+            Text(L.T("box.swap"), 268, 20, Cream, 90);
+            ActionButton(L.T("box.copy"), 384, () => {
                 GUIUtility.systemCopyBuffer = profile.player;
-                roomNotice.text = "ID copied";
+                roomNotice.text = L.T("box.copied");
             });
-            var input = new TextField("Friend's ID");
-            input.style.fontSize = 18;
+            var input = new TextField(L.T("box.friendId"));
+            Access.Size(input, 18);
             input.labelElement.style.color = Cream;
             Box(input, 62, 478, 416, 50);
             frame.Add(input);
-            ActionButton("SEND THE KEY", 552, () => {
+            ActionButton(L.T("box.sendKey"), 552, () => {
                 string id = input.value.Trim();
-                if (id.Length == 0) roomNotice.text = "Paste a player ID first.";
+                if (id.Length == 0) roomNotice.text = L.T("box.pasteFirst");
                 else Turn(() => Room(Shelf.Friends, id));
             }, true);
-            ActionButton("Back to friends", 644, () => Back(() => Room(Shelf.Friends)));
+            ActionButton(L.T("box.backFriends"), 644, () => Back(() => Room(Shelf.Friends)));
         }
 
         void FillRounds(VaultMatch[] rounds) {
             Shelves();
-            roomNotice.text = profile.pending.Count > 0 ? "Some results are waiting to sync."
-                : "Hold off a challenger to earn 1.5x in PostBox.";
+            roomNotice.text = L.T(profile.pending.Count > 0 ? "box.syncing" : "box.holdOff");
             int shown = 0;
             foreach (var match in rounds) {
                 // Invitations already have their own shelf on the rivals wall.
                 if (match.expired || match.format != 3 || match.invitation) continue;
                 shown++;
                 if (match.mine < 0) {
-                    string goal = match.theirs < 0 ? "Fresh seed" : $"Beat {match.theirs:N0}";
-                    Row(shelves, $"RESUME   •   {goal}   >", () => Turn(() => ShowSlip(match)))
+                    string goal = match.theirs < 0 ? L.T("box.freshGoal") : L.F("box.beatGoal", match.theirs.ToString("N0"));
+                    Row(shelves, L.F("box.resume", goal), () => Turn(() => ShowSlip(match)))
                         .SetEnabled(!profile.pending.Exists(r => r.id == match.id));
                     continue;
                 }
                 var tier = ScoreTier.All[ScoreTier.Of(match.mine)];
-                var line = new Label($"{tier.Name}   •   {match.mine:N0} pts    +{Cash(match.payout)}");
+                var line = new Label(L.F("box.line", tier.Name, match.mine.ToString("N0"), Cash(match.payout)));
                 line.style.color = tier.Ink;
-                line.style.fontSize = 19;
+                Access.Size(line, 19);
                 line.style.unityTextAlign = TextAnchor.MiddleCenter;
                 line.style.backgroundColor = Well;
                 line.style.height = 52;
@@ -294,7 +291,7 @@ namespace Suika.UI
                 line.style.marginBottom = 7;
                 shelves.Add(line);
             }
-            if (shown == 0) Text("Finish a round to leave your first score on the wall.", 400, 20, Soft, 68);
+            if (shown == 0) Text(L.T("box.first"), 400, 20, Soft, 68);
         }
 
         void OpenBox(Holder holder, VaultBox box) {
@@ -313,7 +310,7 @@ namespace Suika.UI
             roomBusy = true;
             int ticket = page;
             var notice = roomNotice;
-            if (notice != null) notice.text = "Opening the box…";
+            if (notice != null) notice.text = L.T("box.opening");
             var opening = new TaskCompletionSource<bool>();
             if (box != null) Swing(box, () => opening.TrySetResult(true));
             else opening.SetResult(true);
@@ -329,7 +326,7 @@ namespace Suika.UI
             }
             roomBusy = false;
             box?.Swing(0);
-            if (notice != null) notice.text = "That box is no longer open.";
+            if (notice != null) notice.text = L.T("box.gone");
         }
 
         static VaultMatch One(VaultMatch[] matches) => matches.Length == 1 && matches[0].format == 3
@@ -363,7 +360,7 @@ namespace Suika.UI
                 lit = box;
                 lit?.Glow(true);
             }
-            roomNotice.text = "Listening for the click…";
+            roomNotice.text = L.T("box.listening");
             tickers.Add(() => {
                 if (settled) return;
                 float t = Time.unscaledTime - start;
@@ -380,12 +377,13 @@ namespace Suika.UI
                 if (failed) {
                     Light(null);
                     roomBusy = false;
-                    roomNotice.text = "The dial jammed. Spin again.";
+                    roomNotice.text = L.T("box.jammed");
                     return;
                 }
                 int index = wall.FindIndex(w => w.holder.Id == found.opponent);
                 Light(index < 0 ? null : wall[index].box);
-                roomNotice.text = found.theirs < 0 ? "An empty box. Set the first score." : "Click!";
+                roomNotice.text = L.T(found.theirs < 0 ? "box.emptyFound" : "box.click");
+                Haptics.Medium();
                 if (lit == null) {
                     Turn(() => ShowSlip(found));
                     return;
@@ -429,49 +427,48 @@ namespace Suika.UI
 
         void ShowSlip(VaultMatch match) {
             bool duel = match.theirs >= 0;
-            string rival = duel && !string.IsNullOrEmpty(match.opponent) ? profile.Known(match.opponent).Name : "A rival";
+            string rival = duel && !string.IsNullOrEmpty(match.opponent) ? profile.Known(match.opponent).Name : L.T("box.aRival");
             int tier = duel ? ScoreTier.Of(match.theirs) : -1;
-            Slip(duel ? $"HELD BY {rival.ToUpperInvariant()}" : "EMPTY BOX", tier, 546);
+            Slip(duel ? L.F("box.heldBy", rival.ToUpper()) : L.T("box.empty"), tier, 546);
             if (!duel) Token(frame, 1, 270, 196, 120);
-            Ink(duel ? "SCORE TO BEAT" : match.direct ? "SET A SCORE FOR YOUR FRIEND" : "LEAVE THE FIRST SCORE", 270, 20);
+            Ink(L.T(duel ? "box.toBeat" : match.direct ? "box.setFriend" : "box.leaveFirst"), 270, 20);
             var score = Ink(duel ? match.theirs.ToString("N0") : "?", 300, 66, 80);
-            score.style.fontSize = Mathf.Min(66, 560 / score.text.Length);
+            Access.Size(score, Mathf.Min(66, 560 / score.text.Length));
             if (duel) {
-                Ink($"{ScoreTier.All[tier].Name} SHELF", 380, 19);
-                Ink($"Beat it: at least {Cash(ScoreTier.Payout(match.theirs + 1, true))}", 424, 23);
-                Ink("Fall short and your score still pays", 458, 16);
+                Ink(L.F("box.shelf", ScoreTier.All[tier].Name), 380, 19);
+                Ink(L.F("box.atLeast", Cash(ScoreTier.Payout(match.theirs + 1, true))), 424, 23);
+                Ink(L.T("box.stillPays"), 458, 16);
             }
-            else Ink("Your score pays by its tier. Defend it for 1.5x.", 414, 18, 60);
+            else Ink(L.T("box.defend"), 414, 18, 60);
             Ink(TierLine(), 498, 15, 56);
-            Ink($"Seed {match.seed}", 556, 15);
-            var play = ActionButton(duel ? "CRACK IT FOR 2x" : "SET THE SCORE", 640, () =>
+            Ink(L.F("box.seed", match.seed), 556, 15);
+            var play = ActionButton(L.T(duel ? "box.crack" : "box.set"), 640, () =>
                 Go(Cut.Doors, () => Start = new Request {
                     id = match.id, seed = match.seed, competitive = true, target = match.theirs
                 }, SeededScene(rival, match.theirs), 1.5f), true);
             play.SetEnabled(!profile.pending.Exists(r => r.id == match.id));
             Pulse(play);
-            ActionButton("Back to the boxes", 742, () => Back(Duels));
+            ActionButton(L.T("box.backBoxes"), 742, () => Back(Duels));
         }
 
         static string TierLine() {
             // Skip the base tier: everything below the first bonus simply pays 1x.
             var parts = new List<string>();
             for (int i = 1; i < ScoreTier.All.Length; i++)
-                parts.Add($"{ScoreTier.All[i].Floor:N0}+ = {ScoreTier.All[i].Bonus.Replace(" cash", "")}");
+                parts.Add($"{ScoreTier.All[i].Floor:N0}+ = {ScoreTier.All[i].Multiplier}");
             return string.Join("  •  ", parts.GetRange(0, 3)) + "\n" + string.Join("  •  ", parts.GetRange(3, 2));
         }
 
         void FriendSlip(Holder friend) {
-            Slip(friend.Name.ToUpperInvariant(), friend.Score >= 0 ? ScoreTier.Of(friend.Score) : 1, 400);
-            roomNotice = Ink(friend.Score >= 0 ? $"{ScoreTier.All[ScoreTier.Of(friend.Score)].Name} SHELF" : "NO SCORE YET", 270, 20);
+            Slip(friend.Name.ToUpper(), friend.Score >= 0 ? ScoreTier.Of(friend.Score) : 1, 400);
+            roomNotice = Ink(friend.Score >= 0 ? L.F("box.shelf", ScoreTier.All[ScoreTier.Of(friend.Score)].Name) : L.T("box.noScore"), 270, 20);
             var score = Ink(friend.Score >= 0 ? friend.Score.ToString("N0") : "?", 300, 60, 76);
-            score.style.fontSize = Mathf.Min(60, 560 / score.text.Length);
-            Ink(friend.Match != null ? "This score is open. Beat it for double."
-                : "No open score for you. Send a fresh seed.", 390, 18, 60);
-            var beat = ActionButton("BEAT THIS SCORE", 520, () => Accept("challenge", friend.Match.id), true);
+            Access.Size(score, Mathf.Min(60, 560 / score.text.Length));
+            Ink(L.T(friend.Match != null ? "box.open" : "box.noOpen"), 390, 18, 60);
+            var beat = ActionButton(L.T("box.beatThis"), 520, () => Accept("challenge", friend.Match.id), true);
             beat.SetEnabled(friend.Match != null);
-            ActionButton("Send a private challenge", 616, () => Accept("invite", friend.Id));
-            ActionButton("Back to friends", 742, () => Back(() => Room(Shelf.Friends)));
+            ActionButton(L.T("box.private"), 616, () => Accept("invite", friend.Id));
+            ActionButton(L.T("box.backFriends"), 742, () => Back(() => Room(Shelf.Friends)));
         }
     }
 
@@ -508,7 +505,7 @@ namespace Suika.UI
 
             Label Line(VisualElement parent, string value, float size, Color color) {
                 var line = new Label(value) { pickingMode = PickingMode.Ignore, enableRichText = false };
-                line.style.fontSize = size;
+                Access.Size(line, size);
                 line.style.color = color;
                 line.style.unityTextAlign = TextAnchor.MiddleCenter;
                 // Nameplates are too low for the marker.
@@ -522,7 +519,7 @@ namespace Suika.UI
             Box(plate, 14, 11, 118, 27);
             door.Add(plate);
             Inset(Line(plate, holder, Mathf.Min(16, 165f / Mathf.Max(1, holder.Length)), Brown), 1, 0, 1, 0);
-            string value = label ?? (score < 0 ? "NEW" : score.ToString("N0"));
+            string value = label ?? (score < 0 ? L.T("box.new") : score.ToString("N0"));
             var number = Line(door, value, Mathf.Min(27, 190f / value.Length), Cream);
             Box(number, 14, 42, 120, 36);
             Outline(number, 1.5f, Brown);

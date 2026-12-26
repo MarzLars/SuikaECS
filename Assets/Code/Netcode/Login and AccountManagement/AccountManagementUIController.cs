@@ -7,6 +7,7 @@ using UnityEngine.UIElements;
 using Suika.Scripts.Utilities;
 using Suika.Scripts.Core;
 using Suika.Scripts.PlayerDataManagement;
+using Suika.UI;
 using Logger = Suika.Scripts.Utilities.Logger;
 
 namespace Suika.Scripts.Login_and_AccountManagement
@@ -125,7 +126,7 @@ namespace Suika.Scripts.Login_and_AccountManagement
             {
                 Utilities.Logger.LogWarning("AUTHENTICATION NOT SIGNED IN");
                 SetAllAccountButtonsToUnlinkedState(); 
-                m_View.SetPlayerID("NOT SIGNED IN"); 
+                m_View.SetPlayerID(L.T("account.notSignedIn"));
                 return;
             }
 
@@ -171,7 +172,7 @@ namespace Suika.Scripts.Login_and_AccountManagement
             m_View.UpdateButtonState(m_View.GoogleButton, "Google Play",m_View.UnlinkGoogleButton, false);
         }
 
-        void LinkAccount(LinkType linkType, Button linkButton)
+        async void LinkAccount(LinkType linkType, Button linkButton)
          { 
              linkButton.SetEnabled(false);
             
@@ -179,6 +180,11 @@ namespace Suika.Scripts.Login_and_AccountManagement
             {
                 case LinkType.UnityPlayerAccount:
                     m_UnityPlayerAccountSignIn.StartSignInOrLink();
+                    break;
+
+                case LinkType.GooglePlayGames:
+                    await GooglePlay.SignIn(true);
+                    RefreshAccountUI();
                     break;
                 
                 #if UNITY_IOS
@@ -242,7 +248,7 @@ namespace Suika.Scripts.Login_and_AccountManagement
 
         void OpenConfirmationDialog()
         {
-            m_View.ShowConfirmationDialog("Are you sure you want to delete your account?");  
+            m_View.ShowConfirmationDialog(L.T("account.confirmDelete"));
         }
 
         void CancelConfirmDialog()

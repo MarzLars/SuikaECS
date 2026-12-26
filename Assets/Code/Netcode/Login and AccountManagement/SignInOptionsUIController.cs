@@ -1,4 +1,6 @@
 using System;
+using Suika.UI;
+using Unity.Services.Authentication;
 using UnityEngine;
 using Suika.Scripts.Utilities;
 using UnityEngine.Serialization;
@@ -33,7 +35,8 @@ namespace Suika.Scripts.Login_and_AccountManagement
             }
             m_SignInOptionsView.ButtonClose.clicked += CloseSignInOptionsUI;
             m_SignInOptionsView.ButtonUnityID.clicked += SignInWithUnityID;
-            
+            if (m_SignInOptionsView.ButtonGooglePlay != null)
+                m_SignInOptionsView.ButtonGooglePlay.clicked += SignInWithGooglePlay;
         }
 
         void CloseSignInOptionsUI()
@@ -49,6 +52,18 @@ namespace Suika.Scripts.Login_and_AccountManagement
         }
 
 
+        async void SignInWithGooglePlay()
+        {
+            var button = m_SignInOptionsView.ButtonGooglePlay;
+            button.SetEnabled(false);
+            // A guest keeps their progress by linking Play Games to the account they already have.
+            bool signedIn = await GooglePlay.SignIn(AuthenticationService.Instance.IsSignedIn);
+            if (!this) return;
+            button.SetEnabled(true);
+            button.text = L.T(signedIn ? "login.withGoogle" : "login.googleFailed");
+            if (signedIn) CloseSignInOptionsUI();
+        }
+
         public void ShowSocialSignUpOptions()
         {
             m_SignInOptionsView.ShowSignInOptions();
@@ -61,6 +76,8 @@ namespace Suika.Scripts.Login_and_AccountManagement
 
             m_SignInOptionsView.ButtonClose.clicked -= CloseSignInOptionsUI;
             m_SignInOptionsView.ButtonUnityID.clicked -= SignInWithUnityID;
+            if (m_SignInOptionsView.ButtonGooglePlay != null)
+                m_SignInOptionsView.ButtonGooglePlay.clicked -= SignInWithGooglePlay;
   
         }
     }

@@ -10,29 +10,29 @@ namespace Suika.UI
     {
         bool OnlinePage(string title, VaultSky.Scene look = VaultSky.Scene.Rival) {
             Page(title, look);
-            ActionButton("Back", 811, () => Back(Home));
+            ActionButton(L.T("common.back"), 811, () => Back(Home));
             if (profile.Online) return true;
-            Text("Sign in from the login screen to play online.", 400, 23, Cream, 90);
+            Text(L.T("online.signIn"), 400, 23, Cream, 90);
             return false;
         }
 
         async void Rankings(int offset) {
-            if (!OnlinePage("Global leaderboard")) return;
+            if (!OnlinePage(L.T("rank.title"))) return;
             int ticket = page;
             roomBusy = false;
-            var notice = Text("Loading scores…", 120, 20, Soft);
+            var notice = Text(L.T("rank.loading"), 120, 20, Soft);
             roomNotice = notice;
             if (!GameSystemLocator.TryGet<LeaderboardManager>(out var manager)) {
-                notice.text = "Leaderboard unavailable";
+                notice.text = L.T("rank.unavailable");
                 return;
             }
             var scores = await manager.GetGlobalLeaderboardAsync(6, offset);
             if (page != ticket) return;
             if (scores == null) {
-                notice.text = "Could not load scores. Try again later.";
+                notice.text = L.T("rank.failed");
                 return;
             }
-            notice.text = scores.Results.Count == 0 ? "No scores yet" : "Choose a score to play its sequence";
+            notice.text = L.T(scores.Results.Count == 0 ? "rank.empty" : "rank.choose");
             int index = 0;
             foreach (var row in scores.Results) {
                 VaultResult metadata = null;
@@ -40,15 +40,15 @@ namespace Suika.UI
                     if (!string.IsNullOrEmpty(row.Metadata))
                         metadata = JsonUtility.FromJson<VaultResult>(row.Metadata);
                 } catch (ArgumentException) { }
-                string name = row.PlayerName ?? "Guest";
+                string name = row.PlayerName ?? L.T("rank.guest");
                 if (name.Length > 14) name = name.Substring(0, 14);
-                var button = ActionButton($"#{row.Rank + 1}    {name}     {row.Score:N0}", 186 + index++ * 81,
+                var button = ActionButton(L.F("rank.row", row.Rank + 1, name, row.Score.ToString("N0")), 186 + index++ * 81,
                     () => Accept("challenge", metadata.id));
                 Token(button, ScoreTier.Of((int)row.Score), 34, 28, 40);
                 button.SetEnabled(!string.IsNullOrEmpty(metadata?.id) && metadata.seed != 0 && metadata.version == rules.RulesVersion);
             }
-            if (offset > 0) Box(ActionButton("Previous", 0, () => Back(() => Rankings(offset - 6))), 60, 708, 190, 60);
-            if (scores.Results.Count == 6) Box(ActionButton("Next", 0, () => Turn(() => Rankings(offset + 6))), 288, 708, 190, 60);
+            if (offset > 0) Box(ActionButton(L.T("rank.previous"), 0, () => Back(() => Rankings(offset - 6))), 60, 708, 190, 60);
+            if (scores.Results.Count == 6) Box(ActionButton(L.T("rank.next"), 0, () => Turn(() => Rankings(offset + 6))), 288, 708, 190, 60);
         }
 
         ScrollView ListArea(float top, float height) {

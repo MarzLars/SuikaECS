@@ -123,6 +123,9 @@ namespace Suika.Scripts.Core
 
             m_BootTitleRoot.Clear();
             m_BootTitleTemplate.CloneTree(m_BootTitleRoot);
+            L.Localize(m_BootTitleRoot);
+            Access.Apply(m_BootTitleRoot);
+            Access.ScaleText(m_BootTitleRoot);
             m_BootTitleRoot.Q<VisualElement>("BootTitleRoot")?.Insert(0, new VaultSky());
             m_BootTitleRoot.Q<VisualElement>("BootCoins")?.Add(new VaultCoins());
             m_BootTitleRoot.style.display = DisplayStyle.Flex;

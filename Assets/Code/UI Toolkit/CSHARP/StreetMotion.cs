@@ -19,7 +19,7 @@ namespace Suika.UI
                 // Building a page can take a while. Count from the first frame that shows it.
                 if (start < 0) start = Time.unscaledTime;
                 float t = Time.unscaledTime - start;
-                if (t > 1.2f) return;
+                if (t > 1.2f || !Access.Motion) return;
                 int index = 0;
                 foreach (var item in frame.Children()) {
                     if (item is not VaultButton) continue;
@@ -34,13 +34,14 @@ namespace Suika.UI
             var stamp = new Label(word) { pickingMode = PickingMode.Ignore, usageHints = UsageHints.DynamicTransform };
             Marker(stamp);
             Box(stamp, 155, y, 230, 62);
-            stamp.style.fontSize = 40;
+            Access.Size(stamp, 40);
             stamp.style.color = ink;
             stamp.style.unityTextAlign = TextAnchor.MiddleCenter;
             stamp.style.rotate = new Rotate(-8);
             Border(stamp, 5, ink);
             Round(stamp, 6);
             frame.Add(stamp);
+            if (!Access.Motion) return;
             stamp.visible = false;
             float start = Time.unscaledTime + .3f;
             bool landed = false;
@@ -68,6 +69,7 @@ namespace Suika.UI
 
         /// <summary>Two tapes slam across the board behind a shout, then snap shut.</summary>
         void TapeShout(string words, float y, Color paper) {
+            if (!Access.Motion) return;
             var layer = new VisualElement { pickingMode = PickingMode.Ignore };
             Box(layer, 0, 0, Width, Height);
             effectLayer.Insert(0, layer);
@@ -95,7 +97,7 @@ namespace Suika.UI
             gainText = new Label { pickingMode = PickingMode.Ignore };
             Marker(gainText);
             Box(gainText, 4, 84, 124, 44);
-            gainText.style.fontSize = 27;
+            Access.Size(gainText, 27);
             gainText.style.color = Spray;
             gainText.style.rotate = new Rotate(-9);
             gainText.style.unityTextAlign = TextAnchor.MiddleCenter;
@@ -115,9 +117,9 @@ namespace Suika.UI
             float t = Time.unscaledTime - gainedAt;
             gainText.visible = t < 1;
             if (!gainText.visible) return;
-            float zoom = 1 + .5f * Mathf.Exp(-12 * t);
+            float zoom = Access.Motion ? 1 + .5f * Mathf.Exp(-12 * t) : 1;
             gainText.style.scale = new Scale(new Vector3(zoom, zoom, 1));
-            gainText.style.translate = new Translate(0, -10 * t);
+            gainText.style.translate = new Translate(0, Access.Motion ? -10 * t : 0);
         }
     }
 }

@@ -67,6 +67,9 @@ namespace Suika.Scripts.Login_and_AccountManagement
                 return false;
             }
 
+            L.Localize(m_Root);
+            Access.Apply(m_Root);
+            Access.ScaleText(m_Root);
             var login = m_Root.Q<VisualElement>("LoginScreenRoot");
             if (login != null && login.Q<VaultSky>() == null) {
                 login.Insert(0, new VaultSky());

@@ -1,0 +1,6 @@
+{
+  "name": "com.google.external-dependency-manager",
+  "version": "1.2.185",
+  "displayName": "External Dependency Manager (stub)",
+  "description": "Empty. Satisfies Google's Play packages; com.unity.external-dependency-manager does the work, and two copies would clash."
+}

@@ -80,6 +80,10 @@ namespace Suika.UI
         // It stays at regular weight, because it has no bold cut.
         static Font marker;
         public static void Marker(VisualElement text) {
+            if (Access.DyslexiaFont && Access.DyslexicFont) {
+                text.style.unityFontDefinition = FontDefinition.FromFont(Access.DyslexicFont);
+                return;
+            }
             if (!marker) marker = Resources.Load<Font>("Fonts/Knewave");
             if (!marker) return;
             text.style.unityFontDefinition = FontDefinition.FromFont(marker);

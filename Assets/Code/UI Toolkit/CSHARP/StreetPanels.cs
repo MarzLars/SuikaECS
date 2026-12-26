@@ -265,7 +265,7 @@ namespace Suika.UI
             Marker(Caption);
             Caption.style.unityTextAlign = TextAnchor.MiddleCenter;
             Caption.style.whiteSpace = WhiteSpace.Normal;
-            Caption.style.fontSize = fontSize;
+            Access.Size(Caption, fontSize);
             Caption.style.color = primary ? Brown : Cream;
             if (!primary) Outline(Caption, 1, Brown);
             face.Add(Caption);
@@ -274,7 +274,7 @@ namespace Suika.UI
             RegisterCallback<FocusInEvent>(_ => Heat(true));
             RegisterCallback<FocusOutEvent>(_ => Heat(false));
             // The clickable stops propagation, so listen on the way down.
-            RegisterCallback<PointerDownEvent>(_ => { if (enabledInHierarchy) { Sink(true); squash = 1; Wake(); } }, TrickleDown.TrickleDown);
+            RegisterCallback<PointerDownEvent>(_ => { if (enabledInHierarchy) { Sink(true); squash = Access.Motion ? 1 : 0; Haptics.Light(); Wake(); } }, TrickleDown.TrickleDown);
             RegisterCallback<PointerUpEvent>(_ => Sink(false), TrickleDown.TrickleDown);
             RegisterCallback<PointerCaptureOutEvent>(_ => Sink(false));
         }
@@ -283,7 +283,8 @@ namespace Suika.UI
         public void Deny(string reason) {
             Caption.text = reason;
             Caption.style.color = Danger;
-            shakeUntil = Time.unscaledTime + .38f;
+            shakeUntil = Access.Motion ? Time.unscaledTime + .38f : 0;
+            Haptics.Medium();
             Wake();
         }
 
@@ -396,7 +397,7 @@ namespace Suika.UI
 
         void Run() {
             float period = first.layout.width;
-            if (!(period > 1)) return;
+            if (!(period > 1) || !Access.Motion) return;
             float x = Mathf.Repeat(Time.unscaledTime * Mathf.Abs(speed), period);
             track.style.translate = new Translate(speed > 0 ? -x : x - period, 0);
         }
@@ -414,6 +415,7 @@ namespace Suika.UI
         RenderTexture target;
         Material fx;
         public Scene Look;
+        (Scene, int, int) still;
 
         public VaultSky() {
             name = "VaultSky";
@@ -455,6 +457,10 @@ namespace Suika.UI
                 target.Create();
                 screen.image = target;
             }
+            // Without animation the print only changes with the page or the window.
+            var now = (Look, width, height);
+            if (!Access.Motion && commands != null && still == now) return;
+            still = now;
             commands ??= new UnityEngine.Rendering.CommandBuffer { name = "Street backdrop" };
             static (Color, Color, Vector2) Inks(Color32 a, Color32 b, float focus) => (a, b, new Vector2(0, focus));
             var (first, second, focus) = Look switch {

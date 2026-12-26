@@ -91,11 +91,12 @@ namespace Suika.UI
         /// </summary>
         bool Go(Cut kind, Action swap, CutScene scene = null, float hold = 0, bool stay = false) {
             if (cutPhase is CutPhase.Cover or CutPhase.Hold or CutPhase.Stay) return false;
-            cut = kind;
+            cut = Access.Motion ? kind : Cut.Page;
+            curtain.style.opacity = Access.Motion ? 1 : 0;
             cutSwap = swap;
             cutHold = hold;
             cutStays = stay;
-            bool doors = kind is Cut.Doors or Cut.Alarm;
+            bool doors = cut is Cut.Doors or Cut.Alarm;
             foreach (var slat in slats) slat.visible = !doors;
             leftDoor.visible = rightDoor.visible = doors;
             alarm.style.opacity = 0;
@@ -145,9 +146,9 @@ namespace Suika.UI
             bool doors = cut is Cut.Doors or Cut.Alarm;
             switch (cutPhase) {
                 case CutPhase.Cover: {
-                    float t = Mathf.Clamp01(elapsed / (doors ? .26f : .13f));
+                    float t = Access.Motion ? Mathf.Clamp01(elapsed / (doors ? .26f : .13f)) : 1;
                     Cover(doors ? t * t * t : t);
-                    if (cut == Cut.Alarm) alarm.style.opacity = .45f * Mathf.Sin(t * Mathf.PI);
+                    if (cut == Cut.Alarm && Access.Flashing) alarm.style.opacity = .45f * Mathf.Sin(t * Mathf.PI);
                     if (t < 1) return;
                     cutStage.visible = true;
                     SetPhase(CutPhase.Hold);
@@ -157,11 +158,11 @@ namespace Suika.UI
                 }
                 case CutPhase.Hold: {
                     if (doors) {
-                        float jolt = Mathf.Max(0, 1 - elapsed / .16f) * 7;
+                        float jolt = Access.Shake ? Mathf.Max(0, 1 - elapsed / .16f) * 7 : 0;
                         curtain.style.translate = new Translate(0, jolt * Mathf.Sin(elapsed * 90));
                         if (Keyboard.current?.anyKey.wasPressedThisFrame == true) SkipCut();
                         cutScene?.Invoke(elapsed);
-                        if (cut == Cut.Alarm) alarm.style.opacity = .16f + .16f * Mathf.Sin(elapsed * 15);
+                        if (cut == Cut.Alarm) alarm.style.opacity = Access.Flashing ? .16f + .16f * Mathf.Sin(elapsed * 15) : .16f;
                         if (elapsed < cutHold) return;
                     }
                     curtain.style.translate = new Translate(0, 0);
@@ -216,7 +217,7 @@ namespace Suika.UI
         static Label Sign(VisualElement stage, string value, float y, float size, Color color) {
             var label = new Label(value) { pickingMode = PickingMode.Ignore, enableRichText = false };
             Box(label, 10, y, 520, size * 1.5f);
-            label.style.fontSize = Mathf.Min(size, 860f / Mathf.Max(1, value.Length));
+            Access.Size(label, Mathf.Min(size, 860f / Mathf.Max(1, value.Length)));
             label.style.color = color;
             label.style.unityTextAlign = TextAnchor.MiddleCenter;
             Marker(label);
@@ -277,8 +278,8 @@ namespace Suika.UI
             var seeds = new Vector3[bills.Length];
             for (int i = 0; i < seeds.Length; i++)
                 seeds[i] = new Vector3(Random.Range(20f, 520f), Random.Range(0f, .55f), Random.Range(-1f, 1f));
-            var title = Sign(stage, round == 1 ? "ENDLESS" : $"ROUND {round}", 175, 78, Gold);
-            var line = Sign(stage, perk ?? "Cash out before it overflows", 660, 27, Spray);
+            var title = Sign(stage, round == 1 ? L.T("cut.endless") : L.F("cut.round", round), 175, 78, Gold);
+            var line = Sign(stage, perk ?? L.T("cut.tagline"), 660, 27, Spray);
             return t => {
                 wheel.Turn = 260 * t;
                 PopIn(title, t / .28f);
@@ -306,9 +307,9 @@ namespace Suika.UI
                 return card;
             }
             bool duel = target >= 0;
-            var you = Card("YOU", profile.best, true);
-            var them = Card(duel ? rival : "FRESH SEED", target, false);
-            var stamp = Sign(stage, duel ? "VS" : "SET IT", 412, duel ? 110 : 70, Gold);
+            var you = Card(L.T("cut.you"), profile.best, true);
+            var them = Card(duel ? rival : L.T("cut.freshSeed"), target, false);
+            var stamp = Sign(stage, L.T(duel ? "cut.vs" : "cut.setIt"), 412, duel ? 110 : 70, Gold);
             return t => {
                 float slide = Mathf.Clamp01(t / .3f);
                 slide = 1 - (1 - slide) * (1 - slide) * (1 - slide);
@@ -343,7 +344,7 @@ namespace Suika.UI
             Box(slot, 120, 676, 300, 50);
             stage.Add(slot);
             var bills = Bills(stage, 8);
-            var title = Sign(stage, "BANKED", 150, 74, Gold);
+            var title = Sign(stage, L.T("cut.banked"), 150, 74, Gold);
             var sum = Sign(stage, "+" + Cash(amount), 740, 56, Spray);
             return t => {
                 wheel.Turn = 420 * t;
@@ -360,10 +361,10 @@ namespace Suika.UI
         };
 
         /// <summary>Called when the player abandons a run. The board is already cleared.</summary>
-        public void LeaveRun() => Go(Cut.Doors, Home, LockScene("RUN ABANDONED"), .55f);
+        public void LeaveRun() => Go(Cut.Doors, Home, LockScene(L.T("cut.abandoned")), .55f);
 
         void OpenAccount(Suika.Scripts.Core.GameManagerUGS manager) =>
-            Go(Cut.Doors, () => _ = manager.RequestLoadMainMenu(), LockScene("CHANGING THE GUARD"), .6f, true);
+            Go(Cut.Doors, () => _ = manager.RequestLoadMainMenu(), LockScene(L.T("cut.guard")), .6f, true);
 
         void QuitGame() => Go(Cut.Doors, () => {
 #if UNITY_EDITOR
@@ -371,7 +372,7 @@ namespace Suika.UI
 #else
             Application.Quit();
 #endif
-        }, LockScene("VAULT LOCKED"), 1.05f, true);
+        }, LockScene(L.T("cut.locked")), 1.05f, true);
     }
 
     /// <summary>The brass vault wheel. Set Turn in degrees.</summary>

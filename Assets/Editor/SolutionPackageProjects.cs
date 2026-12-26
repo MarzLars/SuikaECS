@@ -22,32 +22,13 @@ static class SolutionPackageProjects {
         if (!File.Exists(solution)) return;
 
         var text = File.ReadAllText(solution);
-        var listed = Regex.Matches(text, "<Project Path=\"([^\"]+)\"").Cast<Match>()
-            .Select(match => match.Groups[1].Value.Replace('\\', '/')).ToList();
-        var known = new HashSet<string>(listed);
-        var missing = new SortedSet<string>();
-
-        // Within a package some references are by file name alone.
-        var cache = Path.Combine(root, "Library", "PackageCache");
-        var byName = Directory.GetDirectories(cache).Where(folder => Sdks.Any((folder.Replace('\\', '/') + "/").Contains))
+        var known = new HashSet<string>(Regex.Matches(text, "<Project Path=\"([^\"]+)\"").Cast<Match>()
+            .Select(match => match.Groups[1].Value.Replace('\\', '/')));
+        var missing = Directory.GetDirectories(Path.Combine(root, "Library", "PackageCache"))
             .SelectMany(folder => Directory.GetFiles(folder, "*.gen.csproj", SearchOption.AllDirectories))
-            .ToLookup(Path.GetFileName);
-
-        // SDK projects reference each other, so theirs are followed too.
-        var queue = new Queue<string>(listed.Where(path => path.StartsWith("Assets/") || Sdks.Any(path.Contains)));
-        while (queue.Count > 0) {
-            var file = Path.Combine(root, queue.Dequeue());
-            if (!File.Exists(file)) continue;
-            foreach (Match reference in Regex.Matches(File.ReadAllText(file), "<(?:Upm)?ProjectReference Include=\"([^\"]+)\"")) {
-                var include = reference.Groups[1].Value;
-                var full = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(file), include));
-                if (!File.Exists(full)) full = byName[include].FirstOrDefault() ?? full;
-                var relative = Path.GetRelativePath(root, full).Replace('\\', '/');
-                if (!File.Exists(full) || !Sdks.Any(relative.Contains) || !known.Add(relative)) continue;
-                missing.Add(relative);
-                queue.Enqueue(relative);
-            }
-        }
+            .Select(file => Path.GetRelativePath(root, file).Replace('\\', '/'))
+            .Where(path => Sdks.Any(path.Contains) && !path.Contains("Tests") && !known.Contains(path))
+            .OrderBy(path => path, System.StringComparer.Ordinal).ToList();
 
         var end = text.LastIndexOf("</Solution>", System.StringComparison.Ordinal);
         if (missing.Count == 0 || end < 0) return;

@@ -782,11 +782,11 @@ PlayerSettings:
   activeInputHandler: 1
   windowsGamepadBackendHint: 0
   enableDirectStorage: 1
-  cloudProjectId: e03895b4-d8a7-4de7-b54e-95bb478f1ecf
+  cloudProjectId: d4712f3b-be07-4fc8-a208-f8264ba263e2
   framebufferDepthMemorylessMode: 0
   qualitySettingsNames: []
-  projectName: Suika
-  organizationId: unity_358844
+  projectName: SuikaECS
+  organizationId: marslars
   cloudEnabled: 0
   legacyClampBlendShapeWeights: 0
   hmiLoadingImage: {fileID: 0}

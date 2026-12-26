@@ -17,8 +17,10 @@ namespace Suika.UI
         readonly Texture mural = Resources.Load<Texture2D>("PirateCove");
         readonly Texture atlas;
         readonly RenderTexture target;
-        readonly Matrix4x4[] gold = new Matrix4x4[256], diamonds = new Matrix4x4[256];
-        int goldCount, diamondCount;
+        // Instanced batches: one per coin tier, then the two dust chips.
+        const int BatchSize = 256, GoldChips = 6, DiamondChips = 7;
+        readonly Matrix4x4[][] batches = new Matrix4x4[8][];
+        readonly int[] counts = new int[8];
         Vector2 pan;
         readonly Matrix4x4 projection = GL.GetGPUProjectionMatrix(
             Matrix4x4.Ortho(-270, 270, -480, 480, 1, 1600), true) *
@@ -55,6 +57,7 @@ namespace Suika.UI
                 models.Add(name, mesh);
             }
             for (int i = 0; i < coins.Length; i++) coins[i] = models["Coin" + i];
+            for (int i = 0; i < batches.Length; i++) batches[i] = new Matrix4x4[BatchSize];
             surface = new Material(Resources.Load<Shader>("DockSurface")) {
                 enableInstancing = SystemInfo.supportsInstancing
             };
@@ -89,11 +92,9 @@ namespace Suika.UI
             SetSurface(mural, Color.white);
             Layer("Mural", -5);
             SetSurface(Texture2D.whiteTexture, Color.white);
-            Layer("Pipes", -10);
             Layer("Chains", -15, 3*Mathf.Sin(time*1.2f));
             Layer("Frame", 0);
-            Layer("Cans", -22);
-            goldCount = diamondCount = 0;
+            System.Array.Clear(counts, 0, counts.Length);
         }
 
         public void Piece(int tier, Vector2 point, float diameter, float degrees, bool chip,
@@ -102,19 +103,22 @@ namespace Suika.UI
             var rotation = Quaternion.Euler(held ? 12 : 5, tilt, -degrees);
             var matrix = Matrix4x4.TRS(new Vector3(point.x-270, 480-point.y, held ? 55 : 0),
                 rotation, Vector3.one * diameter);
-            if (chip && tint == Color.white && surface.enableInstancing) {
-                if (tier == 2 && goldCount < gold.Length) { gold[goldCount++] = matrix; return; }
-                if (tier == 5 && diamondCount < diamonds.Length) { diamonds[diamondCount++] = matrix; return; }
+            int batch = !chip ? tier : tier == 2 ? GoldChips : DiamondChips;
+            if (!foil && tint == Color.white && surface.enableInstancing && counts[batch] < BatchSize) {
+                batches[batch][counts[batch]++] = matrix;
+                return;
             }
             SetSurface(foil ? foil : atlas, tint);
-            commands.DrawMesh(chip ? models[tier == 2 ? "Chip2" : "Chip5"] : coins[tier],
-                matrix, surface, 0, 0, props);
+            commands.DrawMesh(Model(batch), matrix, surface, 0, 0, props);
         }
+
+        Mesh Model(int batch) => batch < GoldChips ? coins[batch] : models[batch == GoldChips ? "Chip2" : "Chip5"];
 
         public void End() {
             SetSurface(atlas, Color.white);
-            if (goldCount > 0) commands.DrawMeshInstanced(models["Chip2"], 0, surface, 0, gold, goldCount, props);
-            if (diamondCount > 0) commands.DrawMeshInstanced(models["Chip5"], 0, surface, 0, diamonds, diamondCount, props);
+            for (int i = 0; i < batches.Length; i++)
+                if (counts[i] > 0)
+                    commands.DrawMeshInstanced(Model(i), 0, surface, 0, batches[i], counts[i], props);
             Graphics.ExecuteCommandBuffer(commands);
         }
 

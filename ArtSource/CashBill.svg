@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256" viewBox="0 0 512 256">
+<defs>
+ <linearGradient id="paper" x2="0" y2="1"><stop stop-color="#f1ffaf"/><stop offset="1" stop-color="#57e482"/></linearGradient>
+ <pattern id="hatch" width="11" height="11" patternUnits="userSpaceOnUse" patternTransform="rotate(25)"><path d="M1 0v11" stroke="#006556" stroke-width="4"/></pattern>
+ <g id="seal" fill="#064c48">
+   <circle r="36"/><circle r="30" fill="#bcff9a"/>
+   <path d="M0-23 6-7 23-7 10 4 14 21 0 12-14 21-10 4-23-7-6-7Z"/>
+ </g>
+</defs>
+<g stroke-linejoin="round">
+ <path d="M9 84 331 8 503 141 503 174 178 249 9 119Z" fill="#064c48" stroke="#061722" stroke-width="13"/>
+ <path d="M11 110 178 237 501 164M11 98 178 225 501 152" fill="none" stroke="#47d683" stroke-width="6"/>
+ <g transform="matrix(1 -.23 .89 .69 9 84)">
+  <rect width="324" height="190" fill="url(#paper)" stroke="#051c27" stroke-width="10"/>
+  <path d="M18 43Q42 43 42 18H282Q282 43 306 43V147Q282 147 282 172H42Q42 147 18 147Z" fill="url(#hatch)" stroke="#086350" stroke-width="6"/>
+  <use href="#seal" x="62" y="95"/><use href="#seal" x="262" y="95"/>
+  <circle cx="162" cy="95" r="77" fill="#074c45" stroke="#a3ff88" stroke-width="6"/>
+  <path d="M162 36V154M193 67C189 43 129 44 132 76 134 102 192 85 192 115 192 145 136 144 129 120" fill="none" stroke="#fcffbd" stroke-width="16"/>
+ </g>
+ <path d="M16 84 330 12 489 136" fill="none" stroke="#fcffdc" stroke-width="6"/>
+</g>
+</svg>

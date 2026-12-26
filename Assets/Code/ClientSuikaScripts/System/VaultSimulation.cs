@@ -23,7 +23,23 @@ namespace SuikaScripts
         [BurstCompile]
         partial struct ProjectBodies : IJobEntity
         {
+            // Bounds a diverging solver before its values overflow.
+            const float MaxSpeed = 20f, MaxSpin = 30f;
+
             void Execute(ref LocalTransform pose, ref PhysicsVelocity velocity, in SuikaItem item) {
+                // A non-finite body corrupts the broadphase tree and takes the process down,
+                // so repair it here, before the next physics step reads it.
+                if (!math.all(math.isfinite(pose.Position)) || !math.all(math.isfinite(pose.Rotation.value)) ||
+                    !math.all(math.isfinite(velocity.Linear)) || !math.all(math.isfinite(velocity.Angular))) {
+                    if (!math.all(math.isfinite(pose.Position))) pose.Position = new float3(0f, 8f, 0f);
+                    pose.Rotation = quaternion.identity;
+                    velocity = default;
+                    UnityEngine.Debug.Log("[Vault] repaired a non-finite body");
+                }
+
+                float speed = math.length(velocity.Linear), spin = math.length(velocity.Angular);
+                if (speed > MaxSpeed) velocity.Linear *= MaxSpeed / speed;
+                if (spin > MaxSpin) velocity.Angular *= MaxSpin / spin;
                 if (item.CanMerge == 0) return;
                 pose.Position.z = 0;
                 velocity.Linear.z = 0;
@@ -109,6 +125,12 @@ namespace SuikaScripts
     public partial struct VaultSpraySystem : ISystem
     {
         const int SmallTiers = 2;
+        const int MaxLiveItems = 150;
+        const int MaxSpawnsPerFrame = 2;
+        /// <summary>Well below the floor. Anything here has left the case for good.</summary>
+        const float KillHeight = -5f;
+
+        float _nextLog, _worstFrame;
 
         public void OnCreate(ref SystemState state) {
             state.RequireForUpdate<VaultRun>();
@@ -117,8 +139,35 @@ namespace SuikaScripts
         }
 
         public void OnUpdate(ref SystemState state) {
+            if (SystemAPI.GetSingleton<SuikaGameState>().State != GameState.Playing) return;
             var run = SystemAPI.GetSingleton<VaultRun>();
-            if (run.SprayLeft <= 0f || SystemAPI.GetSingleton<SuikaGameState>().State != GameState.Playing) return;
+
+            // Escaped or non-finite bodies stretch the broadphase tree, so remove them.
+            var cleanup = new EntityCommandBuffer(Allocator.Temp);
+            int coins = 0, dust = 0, removed = 0;
+            foreach (var (item, pose, entity) in SystemAPI.Query<RefRO<SuikaItem>, RefRO<LocalTransform>>()
+                         .WithNone<DropperPreviewTag>().WithEntityAccess()) {
+                var position = pose.ValueRO.Position;
+                if (!math.all(math.isfinite(position)) || position.y < KillHeight) {
+                    cleanup.DestroyEntity(entity);
+                    removed++;
+                }
+                else if (item.ValueRO.CanMerge != 0) coins++;
+                else dust++;
+            }
+            cleanup.Playback(state.EntityManager);
+            cleanup.Dispose();
+
+            // Written to Editor.log as it happens, so the last lines survive a native crash.
+            _worstFrame = math.max(_worstFrame, UnityEngine.Time.unscaledDeltaTime);
+            if (removed > 0 || (UnityEngine.Time.unscaledTime >= _nextLog && (run.SprayLeft > 0f || dust > 0))) {
+                UnityEngine.Debug.Log($"[Vault] coins={coins} dust={dust} removed={removed} " +
+                                      $"spray={run.SprayLeft:0.0}s worstFrame={_worstFrame * 1000f:0}ms");
+                _nextLog = UnityEngine.Time.unscaledTime + 0.5f;
+                _worstFrame = 0f;
+            }
+
+            if (run.SprayLeft <= 0f) return;
 
             var config = SystemAPI.GetSingleton<SuikaGameConfig>();
             var commands = SystemAPI.GetSingleton<EndSimulationEntityCommandBufferSystem.Singleton>()
@@ -129,7 +178,9 @@ namespace SuikaScripts
 
             run.SprayLeft = math.max(0f, run.SprayLeft - delta);
             run.SprayElapsed += delta;
-            run.SprayPending += delta * config.SprayPerSecond;
+            // A slow frame must not dump a stack of overlapping coins, and the board has a ceiling.
+            run.SprayPending = math.min(run.SprayPending + delta * config.SprayPerSecond,
+                math.max(0, math.min(MaxSpawnsPerFrame, MaxLiveItems - coins)));
 
             // Spray coins leave the seeded drop sequence and drop score untouched.
             for (; run.SprayPending >= 1f; run.SprayPending--) {

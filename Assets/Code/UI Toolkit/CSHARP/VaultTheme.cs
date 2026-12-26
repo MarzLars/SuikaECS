@@ -126,6 +126,14 @@ namespace Suika.UI
             Caption.style.unityFontStyleAndWeight = FontStyle.Bold;
             if (!primary) VaultTheme.Outline(Caption, 1, ink);
             face.Add(Caption);
+            void Highlight(bool active) {
+                face.style.backgroundColor = active ? VaultTheme.Shade(color, .16f) : color;
+                VaultTheme.Border(face, primary ? 4 : 2, active ? Color.white : edge);
+            }
+            RegisterCallback<PointerEnterEvent>(_ => Highlight(true));
+            RegisterCallback<PointerLeaveEvent>(_ => Highlight(false));
+            RegisterCallback<FocusInEvent>(_ => Highlight(true));
+            RegisterCallback<FocusOutEvent>(_ => Highlight(false));
             // The clickable stops propagation, so listen on the way down.
             RegisterCallback<PointerDownEvent>(_ => Sink(true), TrickleDown.TrickleDown);
             RegisterCallback<PointerUpEvent>(_ => Sink(false), TrickleDown.TrickleDown);

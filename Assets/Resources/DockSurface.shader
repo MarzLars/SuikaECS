@@ -45,8 +45,8 @@ Shader "Hidden/Suika/Dock"
             half4 frag(Output i) : SV_Target {
                 float3 albedo = tex2D(_MainTex,i.uv).rgb*i.color.rgb;
                 if (_Mural > .5) {
-                    float edge = smoothstep(.19,.35,abs(i.uv.x-.5));
-                    return half4(albedo*lerp(.44,.87,edge),1);
+                    float edge = smoothstep(.23,.36,abs(i.uv.x-.5));
+                    return half4(albedo*lerp(.13,.48,edge),1);
                 }
                 bool prop = i.color.b < .999 || i.color.r < .999;
                 if (prop) {

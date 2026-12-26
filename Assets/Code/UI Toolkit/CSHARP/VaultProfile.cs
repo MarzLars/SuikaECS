@@ -20,6 +20,8 @@ namespace Suika.UI
         public int version;
         public int score;
         public bool published;
+        public string receipt;
+        public bool confirmed;
     }
 
     [Serializable]
@@ -31,6 +33,10 @@ namespace Suika.UI
         public int mine;
         public int theirs;
         public long bonus;
+        public int format;
+        public long payout;
+        public bool invitation;
+        public bool direct;
         public string opponent;
         public bool expired;
     }
@@ -40,7 +46,7 @@ namespace Suika.UI
     {
         public int best;
         public long balance;
-        public int shards;
+        public int shards; // Legacy save field, consumed once on load.
         public bool badge;
         public bool preview;
         public bool fast;
@@ -50,6 +56,13 @@ namespace Suika.UI
         public float sensitivity = 0.7f;
         public List<VaultResult> pending = new();
         public List<string> settled = new();
+        public List<string> claimReceipts = new();
+        [NonSerialized] public VaultMatch[] mail = Array.Empty<VaultMatch>();
+        [NonSerialized] public string lastRound;
+        [NonSerialized] public long lastPayout;
+        [NonSerialized] public bool lastExpired;
+        [NonSerialized] Task refreshingMail;
+        [NonSerialized] public bool mailUnavailable;
 
         [NonSerialized] public string player;
 
@@ -67,6 +80,11 @@ namespace Suika.UI
                 JsonUtility.FromJsonOverwrite(PlayerPrefs.GetString(data.Key), data);
             else if (data.player == "offline")
                 data.best = new LocalStorageSystem().LoadPlayerData()?.HighScore ?? 0;
+            if (data.shards > 0) {
+                data.balance += data.shards;
+                data.shards = 0;
+                data.Save();
+            }
             return data;
         }
 
@@ -76,13 +94,18 @@ namespace Suika.UI
         }
 
         public void Complete(VaultRun run, int score, SuikaGameConfig config, string matchId) {
+            // A failed Endless run has no settlement, including badges and uploads.
+            if (!run.Competitive && run.CashOut <= 0) return;
+            if (!run.Competitive) balance += run.CashOut;
             best = Math.Max(best, score);
-            balance += score;
-            shards += run.Combos * config.ShardsPerCombo;
             badge |= run.Combos >= config.BadgeCombos;
-            if (player != "offline" && !run.FastDrop) {
+            if (player != "offline" && run.Competitive) {
+                lastRound = null;
+                lastPayout = 0;
+                lastExpired = false;
                 pending.Add(new VaultResult {
-                    id = matchId, score = score, seed = config.Seed, version = config.RulesVersion
+                    id = matchId, score = score, seed = config.Seed, version = config.RulesVersion,
+                    receipt = Guid.NewGuid().ToString("N")
                 });
             }
             Save();
@@ -110,15 +133,31 @@ namespace Suika.UI
                 for (int i = 0; i < pending.Count;) {
                     var result = pending[i];
                     try {
-                        if (!string.IsNullOrEmpty(result.id)) {
-                            await Matches("finish", result.version, result.id, result.score, result.seed);
-                            result.id = "";
+                        if (!result.confirmed && !string.IsNullOrEmpty(result.id)) {
+                            if (string.IsNullOrEmpty(result.receipt)) {
+                                result.receipt = Guid.NewGuid().ToString("N");
+                                Save();
+                            }
+                            var rows = await Matches("finish", result.version, result.id + ":" + result.receipt,
+                                result.score, result.seed);
+                            var round = Array.Find(rows, r => r.id == result.id && r.format == 3);
+                            if (round == null) throw new InvalidOperationException("Score confirmation missing.");
+                            lastRound = result.id;
+                            lastExpired = round.expired && round.mine < 0;
+                            if (lastExpired) {
+                                pending.RemoveAt(i);
+                                Save();
+                                continue;
+                            }
+                            lastPayout = round.payout;
+                            Credit("round:" + round.id, round.payout);
+                            result.confirmed = true;
                             Save();
                         }
                         if (!result.published) {
                             await LeaderboardsService.Instance.AddPlayerScoreAsync(LeaderboardManager.DefaultLeaderboardId,
                                 result.score, new AddPlayerScoreOptions {
-                                    Metadata = new { result.seed, result.version }
+                                    Metadata = new { result.seed, result.version, result.id }
                                 });
                             result.published = true;
                             Save();
@@ -142,14 +181,54 @@ namespace Suika.UI
                 ["action"] = action, ["version"] = version, ["id"] = id,
                 ["score"] = score, ["seed"] = seed
             };
-            var matches = await CloudCodeService.Instance.CallEndpointAsync<VaultMatch[]>("VaultDuels", args);
-            foreach (var match in matches) {
-                if (match.bonus <= 0 || settled.Contains(match.id)) continue;
-                settled.Add(match.id);
-                balance += match.bonus;
+            return await CloudCodeService.Instance.CallEndpointAsync<VaultMatch[]>("VaultDuels", args);
+        }
+
+        bool Credit(string key, long amount) {
+            if (amount <= 0 || settled.Contains(key)) return false;
+            settled.Add(key);
+            balance += amount;
+            return true;
+        }
+
+        public Task RefreshMail(int version) {
+            if (!Online) return Task.CompletedTask;
+            if (refreshingMail == null || refreshingMail.IsCompleted) refreshingMail = ReadMail(version);
+            return refreshingMail;
+        }
+
+        async Task ReadMail(int version) {
+            try {
+                // Resolve an interrupted claim with the same receipt before refreshing the badge.
+                foreach (var token in claimReceipts.ToArray()) await Redeem(token, version);
+                mail = await Matches("inbox", version);
+                mailUnavailable = false;
+            }
+            catch (Exception ex) {
+                mailUnavailable = true;
+                Debug.LogWarning("PostBox unavailable: " + ex.Message);
+            }
+        }
+
+        public async Task<long> Claim(string id, int version) {
+            var token = claimReceipts.Find(t => t.StartsWith(id + ":", StringComparison.Ordinal));
+            if (token == null) {
+                token = id + ":" + Guid.NewGuid().ToString("N");
+                claimReceipts.Add(token);
                 Save();
             }
-            return matches;
+            return await Redeem(token, version);
+        }
+
+        async Task<long> Redeem(string token, int version) {
+            var rows = await Matches("claim", version, token);
+            string id = token.Split(':')[0];
+            var reward = Array.Find(rows, r => r.id == id);
+            long paid = reward != null && Credit("mail:" + id, reward.bonus) ? reward.bonus : 0;
+            claimReceipts.Remove(token);
+            mail = Array.FindAll(mail, r => r.id != id);
+            Save();
+            return paid;
         }
     }
 }

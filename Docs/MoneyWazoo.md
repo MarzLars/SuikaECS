@@ -8,17 +8,36 @@ In the Editor you can also press Play directly from `MergeGame.unity` for an off
 
 Two Unity 7000.0.0b2 faults shape the setup. Burst-compiled sphere contacts produce NaN positions, so small coins use a cylinder collider facing the camera. The first Play of an Editor session can also stop on an allocation error; press Play again, or turn off Jobs > Burst > Enable Compilation and restart the Editor.
 
-The casual seed field accepts an unsigned number. Zero chooses a fresh seed. The game awards one point per drop by default, then merge points and a final cash-out for remaining playable items. A second merge from the same originating drop earns a combo. Ten combos in one run unlock Wombo Combo. Shards buy permanent casual preview and a switchable fast drop. Fast runs stay local. Competitive play always shows the preview and uses normal speed.
+## Modes and cash
+
+**Endless** uses a fresh sequence each run. The dollar counter shows the amount at risk, including drop points, merge points and the configured value of each playable coin. The held preview and dust have no value. Cash Out banks that amount once, before the smoke and bill animation. Overflow wins a simultaneous cash-out request. Overflow and Leave both forfeit the current run while preserving earlier cash and purchases.
+
+Cash buys a permanent preview and a switchable fast drop in Upgrades. Old shard balances convert to cash one-for-one on first load. The cash-out bill and smoke source artwork is in `ArtSource/CashBill.svg` and `ArtSource/CashSmoke.svg`.
+
+**Seeded Multiplayer** uses completed scores as asynchronous challenges. Find a Match resumes an open attempt or selects another player's published score on a seed the challenger hasn't played. If there is no eligible opponent it starts a fresh seed. The target is fixed for the attempt. Everyone gets preview and normal speed. Play until overflow. Survival time is shown for context. The server compares scores.
+
+| Result | Challenger gets | Publisher receives in PostBox |
+| --- | --- | --- |
+| Strict win | Twice the challenger's score | Nothing |
+| Tie | Challenger's score | Nothing |
+| Loss | Challenger's score | 1.5 times the publisher's original score, rounded down |
+| No opponent | Player's score | Nothing |
+
+Every finished seeded run is eligible for publication for three days. Friend challenges restrict the original invitation to its recipient. The leaderboard keeps the best score while the private board keeps multiple scores per player. Each failed challenge creates a separate reward. Home checks the PostBox on entry and every 45 seconds. Claiming a reward saves a receipt before sending, so an interrupted claim can resume. Round payments and defense claims have independent receipt keys.
+
+To check settlement, start with a known balance and take a payout. Check that the final count matches the increase on Home and that returning Home again does not pay twice. Let the next run overflow and verify that the balance is unchanged. In a seeded match check that Cash Out is absent.
 
 ## Online configuration
 
-The existing boot flow selects the production UGS environment. In the same environment, enable anonymous and Unity Player Accounts authentication, Friends, Cloud Save, Cloud Code and a descending **Keep Best** leaderboard with ID `Suika`. The client stores its bank, shards, badge, controls and upload queue per player on this device. Online personal bests also load from the leaderboard. Scores without compatible seed and version metadata are visible but cannot be challenged.
+The existing boot flow selects the production UGS environment. In the same environment, enable anonymous and Unity Player Accounts authentication, Friends, Cloud Save, Cloud Code and a descending **Keep Best** leaderboard with ID `Suika`. The client stores its cash, upgrades, badge, controls and upload queue per player on this device. Online personal bests also load from the leaderboard. Scores without compatible seed and version metadata are visible but cannot be challenged.
 
 Before deploying `Assets/CloudCode/VaultDuels.js`, provision a private Cloud Save game data record with custom ID `vault_v2` and key `duels` containing the JSON array `[]`. Initialize it only once. The script requires the returned write lock for each update. Publish as `VaultDuels` with the five in-script parameters. Run `node --test CloudCode/VaultDuels.test.js` for the simulated storage tests.
 
-For a two-player check, use separate signed-in accounts. Select Find a match on each, finish in either order and refresh Duels. For a direct invitation, exchange player IDs in Friends and accept the request. A 110–100 finish awards the winner 11 extra bank credits. Ties and zero losing scores award zero extra credits. A result can retry after disconnection. The service retains three-day matches for 30 more days. This small development board holds 500 records. The server checks identity, match, seed, score bounds, expiry and retries. It trusts client scoring within those bounds. The bank is device-local and accepts each bonus once per local profile.
+For a two-player check, use separate signed-in accounts. Publish 100 points on an empty board with player A. Player B should see the same seed and target 100. A score of 110 gives B $220. Repeat on a new seed with A scoring 100 and B scoring 90. B gets $90 and A can claim $150 in PostBox once. For a direct challenge, use Friends and finish the publishing round first.
 
-## Design and original milestones
+Deploy the updated endpoint and matching client together. The action names are `find`, `challenge`, `invite`, `finish`, `list`, `inbox` and `claim`. Finish and claim use the existing id parameter to carry the attempt ID and a per-request receipt separated by a colon. The development board holds 500 records, retained for 30 days after the three-day publication or attempt window. Uncollected mail expires with its challenge record. The server checks identity, seed, score bounds, claims and retries. It trusts client scores within those bounds. Cash and receipts are device-local, so reinstalling does not restore a wallet.
+
+## Design and original milestones (historical)
 
 Windows x64 is the development target. Use a portrait 9:16 play area with pillarboxing on wide displays. The release design targets portrait phones. This plan updates the prototype priorities in Assets/Code/plan.md.
 

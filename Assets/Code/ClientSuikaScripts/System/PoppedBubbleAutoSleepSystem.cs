@@ -6,8 +6,7 @@ using Unity.Physics.Systems;
 namespace SuikaScripts
 {
     /// <summary>
-    ///     Simplified system that transitions Burst Spheres to Static mode after a delay.
-    ///     This saves significant performance by removing sleeping spheres from the physics simulation.
+    ///     Destroys burst dust after its delay, so it never accumulates in the physics world.
     /// </summary>
     [UpdateInGroup(typeof(FixedStepSimulationSystemGroup))]
     [UpdateBefore(typeof(PhysicsSystemGroup))]
@@ -50,16 +49,7 @@ namespace SuikaScripts
                     return;
 
                 timer.IsSleeping = 1;
-                timer.SecondsRemaining = 0f;
-
-                // Remove dynamic body components so physics treats this as static this step.
-                ECB.RemoveComponent<PhysicsVelocity>(chunkIndex, entity);
-                ECB.RemoveComponent<PhysicsMass>(chunkIndex, entity);
-                ECB.RemoveComponent<PhysicsDamping>(chunkIndex, entity);
-                ECB.RemoveComponent<PhysicsGravityFactor>(chunkIndex, entity);
-
-                // Enable static tag for filtering
-                ECB.SetComponentEnabled<PoppedBubbleStaticTag>(chunkIndex, entity, true);
+                ECB.DestroyEntity(chunkIndex, entity);
             }
         }
     }

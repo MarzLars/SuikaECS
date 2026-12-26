@@ -42,7 +42,7 @@ namespace Suika.UI
         protected override void OnCreate() {
             RequireForUpdate<SuikaGameConfig>();
             RequireForUpdate<DropperSpawnPoint>();
-            pieces = GetEntityQuery(typeof(SuikaItem));
+            pieces = GetEntityQuery(ComponentType.ReadOnly<SuikaItem>(), ComponentType.Exclude<DropperPreviewTag>());
             previews = GetEntityQuery(typeof(DropperPreviewTag));
             losses = GetEntityQuery(typeof(GameOverEvent));
         }
@@ -98,31 +98,32 @@ namespace Suika.UI
             var score = SystemAPI.GetSingleton<SuikaScore>();
             var run = SystemAPI.GetSingleton<VaultRun>();
             var tiers = SystemAPI.GetSingletonBuffer<SuikaPrefabTierBuffer>(true);
-            if (!losses.IsEmptyIgnoreFilter) {
-                foreach (var item in SystemAPI.Query<RefRO<SuikaItem>>()) {
-                    if (item.ValueRO.CanMerge != 0)
-                        run.CashOut += tiers[item.ValueRO.Tier].CashOutValue;
-                }
-                score.Value += run.CashOut;
-                SystemAPI.SetSingleton(score);
-                SystemAPI.SetSingleton(run);
+            // Resolve overflow before accepting a button press from the same frame.
+            bool overflow = !losses.IsEmptyIgnoreFilter;
+            bool cashing = !overflow && !run.Competitive && view.CashRequested;
+            view.CashRequested = false;
+            if (overflow) {
                 SystemAPI.SetSingleton(new SuikaGameState { State = GameState.GameOver });
-                EntityManager.DestroyEntity(losses);
-                bool record = score.Value > profile.best;
+                if (!run.Competitive) score.Value = 0;
+                SystemAPI.SetSingleton(score);
+                ResetBoard();
                 profile.Complete(run, score.Value, config, matchId);
-                view.Results(run, score.Value, matchId, record);
+                view.Results(run, score.Value, matchId);
                 return;
             }
 
             var point = SystemAPI.GetSingleton<DropperSpawnPoint>();
             var owner = SystemAPI.GetSingletonEntity<SuikaGameConfig>();
             foreach (var tier in tiers) view.SetSize(tier.Tier, tier.Scale);
-            view.BeginFrame(config, run, score.Value, point.Position.x,
+            view.BeginFrame(config, run, point.Position.x,
                 EntityManager.IsComponentEnabled<DropperPreviewReady>(owner));
+            int total = score.Value;
             float countdown = float.PositiveInfinity;
             foreach (var (item, pose, entity) in SystemAPI.Query<RefRO<SuikaItem>,
-                         RefRO<Unity.Transforms.LocalTransform>>().WithEntityAccess()) {
+                         RefRO<Unity.Transforms.LocalTransform>>().WithNone<DropperPreviewTag>().WithEntityAccess()) {
                 var data = item.ValueRO;
+                if (!run.Competitive && data.CanMerge != 0)
+                    total += tiers[data.Tier].CashOutValue;
                 var position = pose.ValueRO.Position;
                 bool warning = SystemAPI.HasComponent<SuikaGameOverWarning>(entity);
                 if (warning) {
@@ -135,12 +136,22 @@ namespace Suika.UI
                 var turn = pose.ValueRO.Rotation.value;
                 float degrees = -2 * Mathf.Rad2Deg * Mathf.Atan2(turn.z, turn.w);
                 view.Piece(entity, data, position.x, position.y,
-                    data.CanMerge == 0 ? pose.ValueRO.Scale : tiers[data.Tier].Scale, degrees, warning);
+                    data.CanMerge == 0 ? pose.ValueRO.Scale : tiers[data.Tier].Scale, degrees, warning, cashing);
             }
             var merges = SystemAPI.GetSingletonBuffer<VaultFx>();
             foreach (var merge in merges) view.Merge(merge);
             merges.Clear();
-            view.EndFrame(countdown);
+            view.EndFrame(countdown, total, run);
+            if (!cashing || total <= 0) return;
+
+            // Commit once before the animation. Its timeline never writes to the wallet.
+            run.CashOut = total;
+            SystemAPI.SetSingleton(run);
+            SystemAPI.SetSingleton(new SuikaScore { Value = total });
+            SystemAPI.SetSingleton(new SuikaGameState { State = GameState.GameOver });
+            ResetBoard();
+            profile.Complete(run, total, config, matchId);
+            view.PlayCashOut(total);
         }
 
         void ResetBoard() {

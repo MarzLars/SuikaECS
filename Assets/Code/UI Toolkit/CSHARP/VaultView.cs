@@ -41,8 +41,9 @@ namespace Suika.UI
         VisualElement field, guide;
         VaultToken next;
         int page, shownScore;
-        float scale, scoreChanged, aimX, landing;
-        uint practiceSeed;
+        float scale, scoreChanged, aimX, landing, startedAt;
+        public bool CashRequested;
+        Button cashButton;
 
         public VaultView(VisualElement root, VaultProfile data, SuikaGameConfig config) {
             Root = root;
@@ -102,7 +103,7 @@ namespace Suika.UI
             return label;
         }
 
-        static string Shards(int count) => count == 1 ? "1 shard" : $"{count} shards";
+        static string Cash(long amount) => "$" + amount.ToString("N0");
 
         Button ActionButton(string title, float y, Action action, bool primary = false) {
             var button = new VaultButton(action, title, primary ? Primary : Ocean, primary ? 26 : 22);
@@ -121,6 +122,9 @@ namespace Suika.UI
 
         void Clear() {
             page++;
+            CashRequested = false;
+            cashButton = null;
+            payoutPieces.Clear();
             frame.Clear();
             stage?.Dispose();
             stage = null;
@@ -143,17 +147,23 @@ namespace Suika.UI
             Heading(title.ToUpperInvariant(), 46, 28, 56);
         }
 
-        void Tile(string title, int tier, Color color, float x, Action action) {
-            var tile = new VaultButton(action, title, color, 19);
-            Box(tile, x, 736, 156, 124);
-            Inset(tile.Caption, 2, 72, 2, 4);
-            Token(tile.Caption.parent, tier, 75, 42, 66);
-            frame.Add(tile);
-        }
-
         public void Home() {
             Clear();
-            Outline(Text(profile.Online ? "ONLINE" : "OFFLINE", 24, 16, Spray, 46), 1, Brown);
+            var wallet = Plate(Navy, 8);
+            Box(wallet, 15, 23, 215, 60);
+            frame.Add(wallet);
+            var cash = Text("", 26, 23, Gold, 46);
+            Box(cash, 18, 26, 209, 46);
+            long shown = -1;
+            void UpdateWallet() {
+                if (shown == profile.balance) return;
+                shown = profile.balance;
+                cash.text = "CASH   " + Cash(shown);
+                cash.style.fontSize = Mathf.Min(22, 279 / cash.text.Length);
+            }
+            UpdateWallet();
+            tickers.Add(UpdateWallet);
+            MailButton();
             if (GameSystemLocator.TryGet<GameManagerUGS>(out var manager)) {
                 var account = new VaultButton(() => _ = manager.RequestLoadMainMenu(), "Account", Berry, 19);
                 Box(account, 398, 24, 122, 56);
@@ -167,37 +177,20 @@ namespace Suika.UI
             Box(logo, 22, 82, 496, 298);
             frame.Add(logo);
 
-            Showcase();
-
-            Outline(Text($"BEST  {profile.best:N0}" + (profile.badge ? "   •   WOMBO COMBO" : ""), 534, 24), 1, Brown);
-            var play = new VaultButton(Casual, "PLAY", Primary, 54);
-            Box(play, 90, 592, 360, 118);
-            frame.Add(play);
-            tickers.Add(() => {
-                float pulse = 1 + 0.025f * Mathf.Sin(Time.unscaledTime * 4);
-                play.style.scale = new Scale(new Vector3(pulse, pulse, 1));
-            });
-            Tile("Duels", 5, Berry, 24, Duels);
-            Tile("Leaderboard", 4, Ocean, 192, () => Rankings(0));
-            Tile("Upgrades", 3, Slate, 360, Settings);
-            Outline(Text("Match two coins to level up.", 882, 19), 1, Brown);
+            var endless = ActionButton("ENDLESS", 408, Endless, true);
+            Box(endless, 46, 408, 448, 94);
+            Outline(Text("Use upgrades. Cash out before you overflow.", 501, 19), 1, Brown);
+            var seeded = ActionButton("SEEDED MULTIPLAYER", 573, Duels);
+            Box(seeded, 46, 573, 448, 90);
+            Pulse(seeded);
+            Outline(Text("Beat a rival for 2x cash. Defend for 1.5x.", 664, 19), 1, Brown);
+            Box(ActionButton("Upgrades", 0, Settings), 46, 775, 216, 66);
+            Box(ActionButton("Leaderboard", 0, () => Rankings(0)), 278, 775, 216, 66);
+            Outline(Text(profile.Online ? "Online" : "Offline", 872, 18, Soft), 1, Brown);
         }
 
-        void Showcase() {
-            var layout = new (int tier, float x, float y, float size)[] {
-                (0, 82, 474, 76), (1, 458, 474, 76), (2, 148, 440, 98), (3, 392, 440, 98), (4, 212, 470, 104), (5, 316, 452, 134)
-            };
-            foreach (var (tier, x, y, size) in layout) {
-                var token = Token(frame, tier, x, y, size);
-                tickers.Add(() => {
-                    float phase = Time.unscaledTime * 1.8f + tier * 1.1f;
-                    token.Place(x, y + Mathf.Sin(phase) * 7, Mathf.Sin(phase * 0.7f) * 6);
-                });
-            }
-        }
-
-        void Casual() {
-            Start = new Request { seed = practiceSeed == 0 ? (uint)UnityEngine.Random.Range(1, int.MaxValue) : practiceSeed };
+        void Endless() {
+            Start = new Request { seed = (uint)UnityEngine.Random.Range(1, int.MaxValue) };
         }
 
         void ApplyControls() {
@@ -207,7 +200,7 @@ namespace Suika.UI
 
         void Settings() {
             Page("Upgrades & controls");
-            Text(Shards(profile.shards) + " available", 130, 22, Spray);
+            Text(Cash(profile.balance) + " available", 130, 22, Spray);
             Upgrade("Preview next coin", 190, rules.PreviewCost, profile.preview, () => profile.preview = true);
             if (profile.fast)
                 ActionButton(profile.fastEnabled ? "Fast drops: On" : "Fast drops: Off", 268, () => {
@@ -218,7 +211,7 @@ namespace Suika.UI
                 Upgrade("Fast drops", 268, rules.FastDropCost, false, () => {
                     profile.fast = profile.fastEnabled = true;
                 });
-            Text("Duels always use preview and standard speed.", 340, 18, Soft);
+            Text("Seeded matches use preview and standard speed.", 340, 18, Soft);
             ActionButton(profile.motion ? "Tilt and shake: On" : "Tilt and shake: Off", 406, () => {
                 profile.motion = !profile.motion;
                 StoreSettings();
@@ -231,13 +224,7 @@ namespace Suika.UI
                 profile.sensitivity = profile.sensitivity >= 0.9f ? 0.3f : profile.sensitivity + 0.2f;
                 StoreSettings();
             });
-            var seed = new TextField("Casual seed") { value = practiceSeed.ToString(), maxLength = 10 };
-            seed.style.fontSize = 21;
-            seed.labelElement.style.color = Cream;
-            Box(seed, 64, 658, 412, 50);
-            seed.RegisterValueChangedCallback(e => uint.TryParse(e.newValue, out practiceSeed));
-            frame.Add(seed);
-            Text("0 selects a new sequence each run.", 712, 18, Soft);
+            Text("Upgrades apply to Endless only.", 685, 20, Soft);
             ActionButton("Back", 800, Home);
         }
 
@@ -248,18 +235,19 @@ namespace Suika.UI
         }
 
         void Upgrade(string name, int y, int cost, bool owned, Action buy) {
-            var button = ActionButton(name + (owned ? ": Owned" : $": {Shards(cost)}"), y, () => {
-                if (profile.shards < cost) return;
-                profile.shards -= cost;
+            var button = ActionButton(name + (owned ? ": Owned" : $": {Cash(cost)}"), y, () => {
+                if (profile.balance < cost) return;
+                profile.balance -= cost;
                 buy();
                 StoreSettings();
             }, !owned);
-            button.SetEnabled(!owned && profile.shards >= cost);
+            button.SetEnabled(!owned && profile.balance >= cost);
         }
 
         public void Play(VaultRun run) {
             Clear();
             stage = new DockStage(frame, atlas);
+            startedAt = Time.time;
             shownScore = -1;
             scoreChanged = -1;
             scoreText = Heading("0", 10, 100, 126);
@@ -267,6 +255,11 @@ namespace Suika.UI
             scoreText.style.whiteSpace = WhiteSpace.NoWrap;
             scoreText.style.unityFontStyleAndWeight = FontStyle.Bold;
             Outline(scoreText, 5, Brown);
+            beatTarget = false;
+            if (run.Competitive) {
+                targetHint = Text(run.Target >= 0 ? $"BEAT {run.Target:N0} FOR 2x" : "FRESH SEED   •   1x CASH", 126, 19, Spray, 36);
+                Outline(targetHint, 1.5f, Brown);
+            }
             next = null;
             if (run.Preview) {
                 next = Token(frame, 0, 480, 66, 52);
@@ -293,11 +286,17 @@ namespace Suika.UI
             BuildEffects();
 
             var quit = new VaultButton(() => Leave = true, "Leave", Ocean, 18) { focusable = false };
-            Box(quit, 40, 890, 122, 50);
+            Box(quit, 24, 894, 110, 52);
             frame.Add(quit);
-            if (profile.motion) {
+            if (!run.Competitive) {
+                cashButton = new VaultButton(() => CashRequested = true, "CASH OUT", Primary, 25) { focusable = false };
+                Box(cashButton, 150, 888, 240, 66);
+                cashButton.SetEnabled(false);
+                frame.Add(cashButton);
+            }
+            if (profile.motion && Application.isMobilePlatform) {
                 var calibrate = new VaultButton(GameInput.Calibrate, "Center", Ocean, 18) { focusable = false };
-                Box(calibrate, 378, 890, 122, 50);
+                Box(calibrate, 406, 894, 110, 52);
                 frame.Add(calibrate);
             }
         }
@@ -330,12 +329,10 @@ namespace Suika.UI
 
         static Vector2 ToFrame(float x, float y) => new(Width / 2 + x * Unit, Floor - (y - 0.5f) * Unit);
 
-        public void BeginFrame(SuikaGameConfig config, VaultRun run, int score, float x, bool ready) {
-
-
+        public void BeginFrame(SuikaGameConfig config, VaultRun run, float x, bool ready) {
             landing = Floor;
             aimX = Width / 2 + x * Unit;
-            ShowScore(score);
+            payoutPieces.Clear();
             alert.style.color = Cream;
             alert.style.fontSize = 21;
             sprayLeft = run.SprayLeft;
@@ -360,7 +357,7 @@ namespace Suika.UI
             if (shownScore != score) {
                 if (shownScore >= 0) scoreChanged = Time.unscaledTime;
                 shownScore = score;
-                scoreText.text = score.ToString("N0");
+                scoreText.text = cashButton == null ? score.ToString("N0") : Cash(score);
                 scoreText.style.fontSize = Mathf.Min(100, 447 / scoreText.text.Length);
             }
             float t = Mathf.Clamp01((Time.unscaledTime - scoreChanged) / .24f);
@@ -368,7 +365,10 @@ namespace Suika.UI
             scoreText.style.scale = new Scale(new Vector3(pulse, pulse, 1));
         }
 
-        public void Piece(Entity entity, SuikaItem item, float x, float y, float diameter, float degrees, bool warning) {
+        public void Piece(Entity entity, SuikaItem item, float x, float y, float diameter, float degrees, bool warning, bool capture) {
+            // Invalid transforms can otherwise poison the aim guide and the payout animation.
+            if (!float.IsFinite(x) || !float.IsFinite(y) || !float.IsFinite(diameter)) return;
+            if (!float.IsFinite(degrees)) degrees = 0;
             float size = diameter * Unit;
             // Give each non-mergeable burst piece a stable face as the UI pool cycles.
             int face = item.CanMerge != 0 ? item.Tier : (entity.Index % 5 == 0 ? 2 : 5);
@@ -376,6 +376,7 @@ namespace Suika.UI
             // Only merged coins pop in, so a dropped coin never appears to change size.
             float zoom = item.ChainDepth == 0 ? 1 : 0.6f + 0.4f * Overshoot((Time.unscaledTime - born) / 0.28f);
             var spot = ToFrame(x, y);
+            if (capture) payoutPieces.Add(new PayoutPiece(face, spot, size, degrees, item.CanMerge == 0, item.ChainDepth));
             var tint = warning && Mathf.Sin(Time.time * 16) > 0 ? Danger : Color.white;
             stage.Piece(face, spot, size * zoom, degrees, item.CanMerge == 0,
                 item.CanMerge == 0 ? null : Finish(item.ChainDepth), tint);
@@ -384,13 +385,17 @@ namespace Suika.UI
             if (side < radius) landing = Mathf.Min(landing, spot.y - Mathf.Sqrt(radius * radius - side * side));
         }
 
-        public void EndFrame(float countdown) {
+        public void EndFrame(float countdown, int total, VaultRun run) {
+            if (run.Competitive) TargetCue(run.Target, total);
+            ShowScore(total);
+            if (cashButton != null && cashButton.enabledSelf != (total > 0))
+                cashButton.SetEnabled(total > 0);
             if (countdown < float.PositiveInfinity) {
                 alert.text = $"Overflow in {Mathf.Max(1, Mathf.CeilToInt(countdown))}";
                 alert.style.color = Danger;
                 alert.style.fontSize = 34;
             }
-            if (sprayLeft > 0) {
+            else if (sprayLeft > 0) {
                 alert.text = $"WOMBO COMBO  {sprayLeft:0.0}s";
                 alert.style.color = Gold;
                 alert.style.fontSize = 34;
@@ -400,45 +405,17 @@ namespace Suika.UI
             guide.style.height = Mathf.Max(0, landing - 212);
         }
 
-        public void Results(VaultRun run, int score, string matchId, bool record) {
-            Page(record ? "NEW BEST!" : "VAULT FULL");
-            var total = Heading("0", 150, 84, 104);
-            float began = Time.unscaledTime;
-            int shown = -1;
-            tickers.Add(() => {
-                float t = Mathf.Clamp01((Time.unscaledTime - began) / 1.1f);
-                int value = Mathf.RoundToInt(score * (1 - (1 - t) * (1 - t)));
-                if (value == shown) return;
-                shown = value;
-                total.text = value.ToString("N0");
-                total.style.fontSize = Mathf.Min(84, 550 / total.text.Length);
-            });
-            Text("FINAL SCORE", 258, 19, Soft);
-            Line(326, 2, "Personal best", profile.best.ToString("N0"));
-            Line(396, 5, "Bank balance", profile.balance.ToString("N0"));
-            Line(466, 3, "Shards earned", (run.Combos * rules.ShardsPerCombo).ToString("N0"));
-            if (run.Combos >= rules.BadgeCombos) Heading("WOMBO COMBO", 540, 30, 50);
-            Text(!string.IsNullOrEmpty(matchId) ? "Check Duels for the result." :
-                run.Competitive ? score > run.Target ? "Target beaten!" : score == run.Target ? "Tie" : "Below target" :
-                run.FastDrop ? "Fast drop, local score" : "", 598, 21, Soft);
-            var again = ActionButton("PLAY AGAIN", 676, Casual, true);
-            Box(again, 60, 672, 420, 88);
-            ActionButton("Home", 790, Home);
-            BuildEffects();
-            if (record) Celebrate();
-        }
-
-        void Line(float y, int tier, string title, string value) {
-            var row = Shape(Well, 6);
-            Box(row, 46, y, 448, 60);
-            frame.Add(row);
-            Token(frame, tier, 78, y + 30, 46);
-            var name = Text(title, y, 21, Cream, 60);
-            Box(name, 112, y, 230, 60);
-            name.style.unityTextAlign = TextAnchor.MiddleLeft;
-            var amount = Text(value, y, 23, Gold, 60);
-            Box(amount, 330, y, 148, 60);
-            amount.style.unityTextAlign = TextAnchor.MiddleRight;
+        public void Results(VaultRun run, int score, string matchId) {
+            Page(run.Competitive ? "Match over" : "Overflow");
+            if (run.Competitive) {
+                SeededResults(score, run.Target, matchId);
+            } else {
+                Heading("$0", 230, 92, 120);
+                Text("CASH COLLECTED", 356, 20, Soft);
+                Text("You lost this run. Cash out before the board overflows to keep your earnings.", 433, 22, Cream, 100);
+                ActionButton("TRY AGAIN", 653, Endless, true);
+            }
+            ActionButton("Home", 757, Home);
         }
     }
 }

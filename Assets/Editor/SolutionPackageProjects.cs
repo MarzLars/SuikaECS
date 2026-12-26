@@ -5,12 +5,15 @@ using System.Text.RegularExpressions;
 using UnityEditor;
 
 /// <summary>
-/// Rider only resolves a package's types when that package's project is in the solution, and the
-/// generated solution leaves them out. Adds every project the game's runtime projects reference, after
-/// each script reload.
+/// Rider cannot resolve some SDKs' types unless their projects are in the solution, and the generated
+/// solution leaves them out. Adds those projects after each script reload. Only the SDKs listed here:
+/// the game's projects reference every package, and adding all of them brings in test projects that
+/// fail to build.
 /// </summary>
 [InitializeOnLoad]
 static class SolutionPackageProjects {
+    static readonly string[] Sdks = { "com.google.play.", "com.unity.purchasing@", "com.unity.services.levelplay@" };
+
     static SolutionPackageProjects() => EditorApplication.delayCall += Add;
 
     static void Add() {
@@ -24,14 +27,13 @@ static class SolutionPackageProjects {
         var known = new HashSet<string>(listed);
         var missing = new SortedSet<string>();
 
-        // Editor projects are skipped: they reference nearly every package, tests included.
-        foreach (var project in listed.Where(path => path.StartsWith("Assets/") && !path.Contains("-Editor"))) {
+        foreach (var project in listed.Where(path => path.StartsWith("Assets/"))) {
             var file = Path.Combine(root, project);
             if (!File.Exists(file)) continue;
             foreach (Match reference in Regex.Matches(File.ReadAllText(file), "<ProjectReference Include=\"([^\"]+)\"")) {
                 var full = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(file), reference.Groups[1].Value));
                 var relative = Path.GetRelativePath(root, full).Replace('\\', '/');
-                if (File.Exists(full) && !known.Contains(relative)) missing.Add(relative);
+                if (File.Exists(full) && !known.Contains(relative) && Sdks.Any(relative.Contains)) missing.Add(relative);
             }
         }
 

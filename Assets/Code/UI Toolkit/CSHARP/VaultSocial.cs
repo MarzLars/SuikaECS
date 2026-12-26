@@ -12,8 +12,8 @@ namespace Suika.UI
     {
         bool friendsReady;
 
-        bool OnlinePage(string title) {
-            Page(title);
+        bool OnlinePage(string title, VaultSky.Scene look = VaultSky.Scene.Rival) {
+            Page(title, look);
             ActionButton("Back", 811, Home);
             if (profile.Online) return true;
             Text("Sign in from the login screen to play online.", 400, 23, Cream, 90);
@@ -112,7 +112,7 @@ namespace Suika.UI
         }
 
         void ShowChallenge(VaultMatch match) {
-            Page(match.theirs < 0 ? "Fresh seed" : "Rival found");
+            Page(match.theirs < 0 ? "Fresh seed" : "Rival found", VaultSky.Scene.Rival);
             var hasTarget = match.theirs >= 0;
             Token(frame, hasTarget ? 5 : 2, 270, 213, 120);
             Text(hasTarget ? "SCORE TO BEAT" : match.direct ? "SET A SCORE FOR YOUR FRIEND" : "NO RIVAL AVAILABLE", 292, 19, Spray);

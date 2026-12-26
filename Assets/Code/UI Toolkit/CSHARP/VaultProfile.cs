@@ -53,6 +53,7 @@ namespace Suika.UI
         public bool fastEnabled;
         public bool motion = true;
         public bool invert;
+        public bool calm;
         public float sensitivity = 0.7f;
         public List<VaultResult> pending = new();
         public List<string> settled = new();

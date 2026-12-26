@@ -26,14 +26,13 @@ namespace Suika.UI
             var icon = new Image { image = Resources.Load<Texture2D>("PostBox"), pickingMode = PickingMode.Ignore };
             Box(icon, 5, 8, 39, 33);
             button.Caption.parent.Add(icon);
-            var badge = Shape(Pink, 16);
+            var badge = Shape(Hot, 16);
             Box(badge, 358, 9, 36, 31);
             Border(badge, 2, Cream);
             frame.Add(badge);
             var count = new Label { pickingMode = PickingMode.Ignore };
             Inset(count, 0, 0, 0, 0);
             count.style.unityTextAlign = TextAnchor.MiddleCenter;
-            count.style.unityFontStyleAndWeight = FontStyle.Bold;
             count.style.fontSize = 16;
             count.style.color = Color.white;
             badge.Add(count);
@@ -58,7 +57,7 @@ namespace Suika.UI
         }
 
         async void PostBox() {
-            if (!OnlinePage("PostBox")) return;
+            if (!OnlinePage("PostBox", VaultSky.Scene.Page)) return;
             int ticket = page;
             var status = Text("Checking your defenses…", 128, 20, Soft, 60);
             ActionButton("Refresh", 733, PostBox);
@@ -97,6 +96,7 @@ namespace Suika.UI
                 long paid = await profile.Claim(letter.id, rules.RulesVersion);
                 if (ticket != page) return;
                 if (paid > 0) {
+                    sky.Look = VaultSky.Scene.Win;
                     status.text = "CASH ADDED";
                     status.style.color = Spray;
                     var bill = new Image { image = Resources.Load<Texture2D>("CashBill"), pickingMode = PickingMode.Ignore };
@@ -131,6 +131,7 @@ namespace Suika.UI
             bool won = target >= 0 && score > target;
             Text(target < 0 ? "FRESH SEED" : won ? "TARGET BEATEN!" :
                 score == target ? "TIED SCORE" : "ROUND COMPLETE", 148, 22, Spray);
+            sky.Look = won ? VaultSky.Scene.Win : VaultSky.Scene.Rival;
             var points = Heading(score.ToString("N0"), 195, 66, 92);
             points.style.fontSize = Mathf.Min(66, 550 / points.text.Length);
             int seconds = Mathf.Max(0, Mathf.FloorToInt(Time.time - startedAt));

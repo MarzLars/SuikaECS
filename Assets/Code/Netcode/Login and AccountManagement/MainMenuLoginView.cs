@@ -71,6 +71,7 @@ namespace Suika.Scripts.Login_and_AccountManagement
             if (login != null && login.Q<VaultSky>() == null) {
                 login.Insert(0, new VaultSky());
                 login.Q<VisualElement>("LoginCoins")?.Add(new VaultCoins());
+                StreetPanel.Dress(login);
             }
             m_MainMenuContainer = m_Root.Q<VisualElement>("MainMenuContainer");
             if (m_MainMenuContainer == null)

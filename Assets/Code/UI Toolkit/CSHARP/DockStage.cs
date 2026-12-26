@@ -7,7 +7,7 @@ using UnityEngine.UIElements;
 namespace Suika.UI
 {
     // Orthographic Blender stage rendered below the HUD in the same 540 x 960 coordinates.
-    internal sealed class DockStage : System.IDisposable
+    internal sealed partial class DockStage : System.IDisposable
     {
         readonly Dictionary<string, Mesh> models = new();
         readonly Mesh[] coins = new Mesh[6];
@@ -57,9 +57,9 @@ namespace Suika.UI
             int width = Mathf.Clamp(Screen.width, 540, 1080);
             target = new RenderTexture(width, Mathf.RoundToInt(width * 16f / 9), 24) { name = "Dock stage" };
             target.Create();
-            var image = new Image { image = target, pickingMode = PickingMode.Ignore, scaleMode = ScaleMode.StretchToFill };
-            VaultTheme.Box(image, 0, 0, 540, 960);
-            frame.Insert(0, image);
+            screen = new Image { image = target, pickingMode = PickingMode.Ignore, scaleMode = ScaleMode.StretchToFill };
+            VaultTheme.Box(screen, 0, 0, 540, 960);
+            frame.Insert(0, screen);
         }
 
         void SetSurface(Color tint, int depth = 0) {
@@ -109,6 +109,7 @@ namespace Suika.UI
             Layer("Frame", 0);
             if (!cashout) Layer("Emitters", 0, 0, 480-VaultView.LossLine);
             goldCount = diamondCount = 0;
+            DrawWell();
         }
 
         public void Piece(int tier, Vector2 point, float diameter, float degrees, bool chip,
@@ -130,6 +131,7 @@ namespace Suika.UI
             SetSurface(Color.white);
             if (goldCount > 0) commands.DrawMeshInstanced(models["Chip2"], 0, surface, 0, gold, goldCount, props);
             if (diamondCount > 0) commands.DrawMeshInstanced(models["Chip5"], 0, surface, 0, diamonds, diamondCount, props);
+            Develop();
             Graphics.ExecuteCommandBuffer(commands);
         }
 
@@ -138,6 +140,7 @@ namespace Suika.UI
             foreach (var mesh in models.Values) Object.Destroy(mesh);
             Object.Destroy(surface);
             Object.Destroy(target);
+            DisposeFx();
         }
     }
 }

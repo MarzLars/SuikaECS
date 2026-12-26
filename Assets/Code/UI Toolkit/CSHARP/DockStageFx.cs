@@ -1,0 +1,164 @@
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.UIElements;
+
+namespace Suika.UI
+{
+    /// <summary>Shared resources for the passes of StreetFx.shader.</summary>
+    internal static class StreetFx
+    {
+        public const int Backdrop = 0, Well = 1, Echo = 2, Print = 3;
+        static Mesh quad;
+
+        public static Mesh Quad {
+            get {
+                if (quad) return quad;
+                quad = new Mesh { name = "Street FX quad", hideFlags = HideFlags.HideAndDontSave };
+                quad.vertices = new Vector3[] { new(-.5f, -.5f), new(.5f, -.5f), new(-.5f, .5f), new(.5f, .5f) };
+                quad.triangles = new[] { 0, 2, 1, 1, 2, 3 };
+                return quad;
+            }
+        }
+
+        public static Material Material() {
+            var shader = Resources.Load<Shader>("StreetFx");
+            return shader && shader.isSupported ? new Material(shader) { hideFlags = HideFlags.HideAndDontSave } : null;
+        }
+
+        /// <summary>Values that every full-screen pass needs. The canvas height is one.</summary>
+        public static void Canvas(MaterialPropertyBlock props, RenderTexture target) {
+            props.SetMatrix("_FxProjection",
+                GL.GetGPUProjectionMatrix(Matrix4x4.Ortho(-.5f, .5f, -.5f, .5f, -1, 1), true));
+            props.SetVector("_Canvas", new Vector4((float)target.width / target.height, 1f / target.height));
+            props.SetFloat("_Beat", Time.unscaledTime * 2);
+        }
+
+        public static Vector2 FromFrame(Vector2 spot) => new((spot.x - 270) / 960, (480 - spot.y) / 960);
+    }
+
+    // Effects that react to the run. Everything decays from the moment of a hit, so an idle board stays clean.
+    internal sealed partial class DockStage
+    {
+        struct Wave { public Vector2 Spot; public float Start, Strength; public Color Ink; }
+        struct Ghost { public int Tier; public Vector2 Spot; public float Start, Size; }
+
+        const int WaveCount = 6, GhostCount = 6;
+        const float WaveLife = 1.4f, GhostLife = .5f;
+        static readonly Color32[] TierInks = {
+            new(196, 78, 20, 255), new(96, 122, 160, 255), new(200, 138, 0, 255),
+            new(190, 12, 92, 255), new(0, 150, 84, 255), new(0, 168, 190, 255)
+        };
+
+        readonly Material fx = StreetFx.Material();
+        readonly MaterialPropertyBlock paint = new();
+        readonly Wave[] waves = new Wave[WaveCount];
+        readonly Ghost[] ghosts = new Ghost[GhostCount];
+        readonly Vector4[] waveData = new Vector4[WaveCount], waveInks = new Vector4[WaveCount];
+        RenderTexture printed;
+        Image screen;
+        Wave burst, shock;
+        int nextWave, nextGhost;
+        float impact, danger, spray;
+
+        /// <summary>Skips distortion and full-screen prints for players who are sensitive to flashing.</summary>
+        public bool Calm;
+        public bool Danger, Spraying;
+
+        public void Hit(int tier, Vector2 spot, float diameter) {
+            float now = Time.unscaledTime;
+            waves[nextWave++ % WaveCount] = new Wave {
+                Spot = StreetFx.FromFrame(spot), Start = now, Strength = .1f + .055f * tier, Ink = TierInks[tier]
+            };
+            ghosts[nextGhost++ % GhostCount] = new Ghost { Tier = tier, Spot = spot, Start = now, Size = diameter };
+        }
+
+        public void Chain(int length, Vector2 spot) => burst = new Wave {
+            Spot = StreetFx.FromFrame(spot), Start = Time.unscaledTime, Strength = Mathf.Min(length, 5)
+        };
+
+        public void Slam(float strength, Vector2 spot) {
+            impact = Mathf.Max(impact, strength);
+            shock = new Wave { Spot = StreetFx.FromFrame(spot), Start = Time.unscaledTime, Strength = strength };
+        }
+
+        void DrawWell() {
+            if (!fx) return;
+            float now = Time.unscaledTime, step = Time.unscaledDeltaTime;
+            danger = Mathf.MoveTowards(danger, Danger ? 1 : 0, step * 2.5f);
+            spray = Mathf.MoveTowards(spray, Spraying ? 1 : 0, step * 2.5f);
+            impact *= Mathf.Exp(-3.2f * step);
+            bool active = danger > 0 || spray > 0 || now - burst.Start < WaveLife;
+            for (int i = 0; i < WaveCount; i++) {
+                var wave = waves[i];
+                bool alive = wave.Strength > 0 && now - wave.Start < WaveLife;
+                active |= alive;
+                waveData[i] = new Vector4(wave.Spot.x, wave.Spot.y, now - wave.Start, alive ? wave.Strength : 0);
+                waveInks[i] = wave.Ink.linear;
+            }
+            var clip = new Vector4(-168f / 960, (480 - VaultView.CaseFloor) / 960, 168f / 960, 268f / 960);
+            if (active) {
+                StreetFx.Canvas(paint, target);
+                paint.SetVectorArray("_Waves", waveData);
+                paint.SetVectorArray("_WaveColors", waveInks);
+                paint.SetVector("_Burst", new Vector4(burst.Spot.x, burst.Spot.y, now - burst.Start,
+                    now - burst.Start < WaveLife ? burst.Strength : 0));
+                paint.SetVector("_Focus", new Vector4(0, -.12f));
+                paint.SetVector("_Clip", clip);
+                paint.SetFloat("_Spray", spray);
+                paint.SetFloat("_Danger", danger);
+                paint.SetFloat("_LossY", (480 - VaultView.LossLine) / 960);
+                paint.SetColor("_Key0", new Color32(120, 74, 0, 255));
+                paint.SetColor("_Key1", new Color32(150, 10, 78, 255));
+                paint.SetColor("_Key2", new Color32(196, 20, 26, 255));
+                commands.DrawMesh(StreetFx.Quad, Matrix4x4.identity, fx, 0, StreetFx.Well, paint);
+            }
+            DrawGhosts(now, clip);
+        }
+
+        void DrawGhosts(float now, Vector4 clip) {
+            foreach (var ghost in ghosts) {
+                float t = (now - ghost.Start) / GhostLife;
+                if (ghost.Size <= 0 || t >= 1) continue;
+                float rise = 1 - Mathf.Exp(-9 * t);
+                // The largest copy goes first, and a paper cutline sits right behind the coin.
+                for (int layer = 3; layer >= 0; layer--) {
+                    float zoom = ghost.Size * (1.1f + .2f * layer * rise);
+                    var ink = layer switch { 0 => VaultTheme.Cream, 1 => VaultTheme.Hot, 2 => VaultTheme.Spray, _ => VaultTheme.Gold };
+                    paint.SetMatrix(Projection, projection);
+                    paint.SetColor(Tint, ink);
+                    paint.SetVector("_Clip", clip);
+                    paint.SetVector("_Canvas", new Vector4(.5625f, 1f / target.height));
+                    paint.SetFloat("_Dissolve", Mathf.Clamp01(t * 1.7f - .7f + .12f * layer));
+                    commands.DrawMesh(coins[ghost.Tier], Matrix4x4.TRS(
+                        new Vector3(ghost.Spot.x - 270, 480 - ghost.Spot.y, 0),
+                        Quaternion.Euler(0, 0, (layer - 1) * 7 * rise), Vector3.one * zoom), fx, 0, StreetFx.Echo, paint);
+                }
+            }
+        }
+
+        void Develop() {
+            float held = Mathf.Max(impact, spray * .16f);
+            bool active = fx && !Calm && held > .02f;
+            if (active) {
+                if (!printed) {
+                    printed = new RenderTexture(target.width, target.height, 0) { name = "Dock print" };
+                    printed.Create();
+                }
+                StreetFx.Canvas(paint, printed);
+                paint.SetTexture("_Stage", target);
+                paint.SetFloat("_Impact", held);
+                paint.SetVector("_Shock", new Vector4(shock.Spot.x, shock.Spot.y, Time.unscaledTime - shock.Start, shock.Strength));
+                paint.SetColor("_Key0", VaultTheme.Berry);
+                commands.SetRenderTarget(printed);
+                commands.DrawMesh(StreetFx.Quad, Matrix4x4.identity, fx, 0, StreetFx.Print, paint);
+            }
+            var shown = active ? printed : target;
+            if (screen.image != shown) screen.image = shown;
+        }
+
+        void DisposeFx() {
+            if (fx) Object.Destroy(fx);
+            if (printed) Object.Destroy(printed);
+        }
+    }
+}

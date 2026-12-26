@@ -26,6 +26,7 @@ namespace Suika.UI
         public Request Start;
         public bool Leave;
 
+        readonly VaultSky sky = new();
         readonly VisualElement frame = new();
         readonly VaultProfile profile;
         readonly SuikaGameConfig rules;
@@ -37,7 +38,7 @@ namespace Suika.UI
         static readonly Color Soft = new Color32(178, 209, 219, 255);
         const float Width = 540, Height = 960;
         const float Unit = 78, Floor = 870;
-        internal const float LossLine = Floor - 6.4f * Unit;
+        internal const float LossLine = Floor - 6.4f * Unit, CaseFloor = Floor;
         const float HeldHeight = 9.5f;
         Label scoreText, alert;
         VisualElement field, guide;
@@ -54,7 +55,7 @@ namespace Suika.UI
             rules = config;
             root.Clear();
             root.style.flexGrow = 1;
-            root.Add(new VaultSky());
+            root.Add(sky);
             root.Add(frame);
             frame.RegisterCallback<DetachFromPanelEvent>(_ => { stage?.Dispose(); stage = null; });
             Box(frame, 0, 0, Width, Height);
@@ -102,6 +103,7 @@ namespace Suika.UI
 
         Label Heading(string value, float y, int size, float height) {
             var label = Text(value, y, size, Gold, height);
+            Marker(label);
             Outline(label, size / 24f, Brown);
             return label;
         }
@@ -138,24 +140,30 @@ namespace Suika.UI
         }
 
         /// <summary>Clears the frame and draws the shared card and ribbon behind a sub page.</summary>
-        void Page(string title) {
+        void Page(string title, VaultSky.Scene look = VaultSky.Scene.Page) {
             Clear();
-            var card = Plate(Navy, 34);
+            Arrive(title, look);
+            var card = new StreetPanel(StreetPanel.Style.Bill, Navy, Teal);
             Box(card, 18, 76, 504, 830);
             frame.Add(card);
-            var ribbon = Plate(Berry, 8);
-            Box(ribbon, 54, 38, 432, 78);
+            var ribbon = new StreetPanel(StreetPanel.Style.Brush, Berry, Hot);
+            Box(ribbon, 48, 40, 444, 72);
+            ribbon.style.rotate = new Rotate(-1.5f);
             frame.Add(ribbon);
-            Heading(title.ToUpperInvariant(), 46, 28, 56);
+            var heading = Heading(title.ToUpperInvariant(), 46, Mathf.Min(38, 620 / title.Length), 56);
+            heading.style.color = Cream;
+            heading.style.rotate = new Rotate(-1.5f);
         }
 
         public void Home() {
             Clear();
-            var wallet = Plate(Navy, 8);
+            Arrive("Home", VaultSky.Scene.Home);
+            var wallet = new StreetPanel(StreetPanel.Style.Sticker, Navy, Gold);
             Box(wallet, 15, 23, 215, 60);
             frame.Add(wallet);
             var cash = Text("", 26, 23, Gold, 46);
-            Box(cash, 18, 26, 209, 46);
+            Box(cash, 18, 29, 209, 46);
+            Marker(cash);
             long shown = -1;
             void UpdateWallet() {
                 if (shown == profile.balance) return;
@@ -186,6 +194,7 @@ namespace Suika.UI
             Box(seeded, 46, 573, 448, 90);
             Pulse(seeded);
             Outline(Text("Beat a rival for 2x cash. Defend for 1.5x.", 664, 19), 1, Brown);
+            Tape(frame, "STACK IT  $  BANK IT  $  RISK IT  $  ", 723, 30, -2, Gold, Brown, 46);
             Box(ActionButton("Upgrades", 0, Settings), 46, 775, 216, 66);
             Box(ActionButton("Leaderboard", 0, () => Rankings(0)), 278, 775, 216, 66);
             Outline(Text(profile.Online ? "Online" : "Offline", 872, 18, Soft), 1, Brown);
@@ -226,7 +235,11 @@ namespace Suika.UI
                 profile.sensitivity = profile.sensitivity >= 0.9f ? 0.3f : profile.sensitivity + 0.2f;
                 StoreSettings();
             });
-            Text("These unlocks last across Endless runs.", 685, 20, Soft);
+            ActionButton(profile.calm ? "Print effects: Calm" : "Print effects: Full", 640, () => {
+                profile.calm = !profile.calm;
+                StoreSettings();
+            });
+            Text("Calm removes screen distortion. Unlocks last across Endless runs.", 716, 18, Soft, 60);
             ActionButton("Back", 800, Home);
         }
 
@@ -237,25 +250,32 @@ namespace Suika.UI
         }
 
         void Upgrade(string name, int y, int cost, bool owned, Action buy) {
-            var button = ActionButton(name + (owned ? ": Owned" : $": {Cash(cost)}"), y, () => {
-                if (profile.balance < cost) return;
+            VaultButton button = null;
+            button = (VaultButton)ActionButton(name + (owned ? ": Owned" : $": {Cash(cost)}"), y, () => {
+                if (profile.balance < cost) {
+                    button.Deny($"Need {Cash(cost - profile.balance)} more");
+                    return;
+                }
                 profile.balance -= cost;
                 buy();
                 StoreSettings();
-            }, !owned);
-            button.SetEnabled(!owned && profile.balance >= cost);
+                BuildEffects();
+                Burst(new Vector2(Width / 2, y + 32), 36, 420);
+                Shout("COPPED!", y + 32, Gold);
+            }, !owned && profile.balance >= cost);
+            button.SetEnabled(!owned);
         }
 
         public void Play(VaultRun run, EndlessRun endless) {
             Clear();
-            stage = new DockStage(frame);
+            Arrive("Play", VaultSky.Scene.Page);
+            stage = new DockStage(frame) { Calm = profile.calm };
             startedAt = Time.time;
             shownScore = -1;
             scoreChanged = -1;
             scoreText = Heading("0", 10, 100, 126);
             scoreText.name = "TotalScore";
             scoreText.style.whiteSpace = WhiteSpace.NoWrap;
-            scoreText.style.unityFontStyleAndWeight = FontStyle.Bold;
             Outline(scoreText, 5, Brown);
             beatTarget = false;
             if (run.Competitive) {
@@ -266,6 +286,7 @@ namespace Suika.UI
                 var status = Text($"ROUND {endless.Round}   •   AT RISK", 126, 18, Spray, 36);
                 Outline(status, 1.5f, Brown);
             }
+            BuildGain();
             next = null;
             if (run.Preview) {
                 next = Token(frame, 0, 480, 66, 52);
@@ -367,13 +388,18 @@ namespace Suika.UI
         void ShowScore(long score) {
             if (shownScore != score) {
                 if (shownScore >= 0) scoreChanged = Time.unscaledTime;
+                if (shownScore >= 0 && score > shownScore) Gain(score - shownScore);
                 shownScore = score;
                 scoreText.text = cashButton == null ? score.ToString("N0") : Cash(score);
-                scoreText.style.fontSize = Mathf.Min(100, 447 / scoreText.text.Length);
+                scoreText.style.fontSize = Mathf.Min(100, 540 / scoreText.text.Length);
             }
             float t = Mathf.Clamp01((Time.unscaledTime - scoreChanged) / .24f);
-            float pulse = 1 + .09f * Mathf.Sin(t * Mathf.PI);
+            float hit = Mathf.Sin(t * Mathf.PI);
+            float pulse = 1 + .13f * hit;
             scoreText.style.scale = new Scale(new Vector3(pulse, pulse, 1));
+            scoreText.style.rotate = new Rotate(-3 * hit);
+            scoreText.style.color = Color.Lerp(Gold, Color.white, hit);
+            AdvanceGain();
         }
 
         public void Piece(Entity entity, SuikaItem item, float x, float y, float diameter, float degrees, bool warning, bool capture) {
@@ -401,8 +427,11 @@ namespace Suika.UI
             ShowScore(total);
             if (cashButton != null && cashButton.enabledSelf != endless.CanStop(total))
                 cashButton.SetEnabled(endless.CanStop(total));
+            stage.Danger = countdown < float.PositiveInfinity;
+            stage.Spraying = sprayLeft > 0;
             laserGlow.style.opacity = countdown < float.PositiveInfinity
                 ? .62f + .38f * Mathf.Sin(Time.unscaledTime * 17) : .24f;
+            alert.style.translate = new Translate(countdown < float.PositiveInfinity ? 4 * Mathf.Sin(Time.unscaledTime * 38) : 0, 0);
             if (countdown < float.PositiveInfinity) {
                 alert.text = $"Overflow in {Mathf.Max(1, Mathf.CeilToInt(countdown))}";
                 alert.style.color = Danger;
@@ -419,7 +448,7 @@ namespace Suika.UI
         }
 
         public void Results(VaultRun run, int score, string matchId) {
-            Page(run.Competitive ? "Match over" : "Overflow");
+            Page(run.Competitive ? "Match over" : "Overflow", VaultSky.Scene.Bust);
             if (run.Competitive) {
                 SeededResults(score, run.Target, matchId);
             } else {
@@ -427,6 +456,8 @@ namespace Suika.UI
                 Text("CASH COLLECTED", 356, 20, Soft);
                 Text("Run over. Unbanked cash and run upgrades are gone. Your wallet is safe.", 433, 22, Cream, 100);
                 ActionButton("TRY AGAIN", 653, Endless, true);
+                BuildEffects();
+                Stamp("BUSTED", 146, Danger);
             }
             ActionButton("Home", 757, Home);
         }

@@ -12,7 +12,7 @@ using UnityEditor;
 /// </summary>
 [InitializeOnLoad]
 static class SolutionPackageProjects {
-    static readonly string[] Sdks = { "com.google.play.", "com.unity.purchasing@", "com.unity.services.levelplay@" };
+    static readonly string[] Sdks = { "com.google.play.", "com.unity.purchasing@", "com.unity.services.levelplay@", "/NetStats/Runtime/" };
 
     static SolutionPackageProjects() => EditorApplication.delayCall += Add;
 

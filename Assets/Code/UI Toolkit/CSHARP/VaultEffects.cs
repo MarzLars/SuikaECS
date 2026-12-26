@@ -8,8 +8,6 @@ namespace Suika.UI
 {
     internal sealed partial class VaultView
     {
-        static readonly Color Spray = new Color32(0, 246, 250, 255);
-        static readonly Color Pink = new Color32(255, 32, 138, 255);
         enum Motion { Spark, Ring, Popup, Dust }
 
         sealed class Effect
@@ -29,6 +27,7 @@ namespace Suika.UI
         void ResetEffects() {
             effects.Clear();
             effectLayer = null;
+            gainText = null;
             shake = 0;
             sprayLeft = 0;
         }
@@ -66,7 +65,7 @@ namespace Suika.UI
             }
             if (kind == Motion.Spark) {
                 int ink = Random.Range(0, 3);
-                effect.Element.style.backgroundColor = ink == 0 ? Gold : ink == 1 ? Spray : Pink;
+                effect.Element.style.backgroundColor = ink == 0 ? Gold : ink == 1 ? Spray : Hot;
                 effect.Element.style.rotate = new Rotate(Random.Range(0f, 180f));
             }
             // Reset pooled effects immediately, before the next animation tick.
@@ -82,7 +81,7 @@ namespace Suika.UI
             if (kind == Motion.Popup) {
                 var label = new Label { pickingMode = PickingMode.Ignore };
                 label.style.unityTextAlign = TextAnchor.MiddleCenter;
-                label.style.unityFontStyleAndWeight = FontStyle.Bold;
+                Marker(label);
                 label.style.rotate = new Rotate(-9);
                 label.style.whiteSpace = WhiteSpace.NoWrap;
                 Outline(label, 3, Brown);
@@ -171,23 +170,39 @@ namespace Suika.UI
             var spot = ToFrame(merge.Position.x, merge.Position.y);
             switch (merge.Kind) {
                 case VaultFxKind.Wombo:
-                    Shout("WOMBO COMBO!", 360, Gold);
+                    TapeShout("WOMBO COMBO  $  ", 360, Gold);
+                    Shout("WOMBO COMBO!", 360, Cream);
+                    stage?.Slam(1, spot);
                     shake = 9;
                     return;
                 case VaultFxKind.Wazoo:
-                    Shout("MONEY WAZOO!", 420, Spray);
+                    TapeShout("MONEY WAZOO  $$$  ", 420, Spray);
+                    Shout("MONEY WAZOO!", 420, Cream);
+                    stage?.Slam(1.3f, new Vector2(Width / 2, 600));
+                    stage?.Chain(5, new Vector2(Width / 2, 600));
                     for (int i = 0; i < 160; i++)
                         Dust(new Vector2(Random.Range(0, Width), Random.Range(200, Floor)), 1, 180);
                     shake = 14;
                     return;
                 case VaultFxKind.Popped:
                     Dust(spot, 8 + merge.Tier * 5, 220);
+                    stage?.Hit(merge.Tier, spot, sizes[merge.Tier] * Unit);
                     return;
             }
             Burst(spot, 6 + merge.Tier * 4, 200 + merge.Tier * 60);
             Spawn(Motion.Ring, RingLimit, spot, Vector2.zero, 0.3f);
-            if (merge.Chain > 1) Combo(merge.Chain, spot);
-            if (merge.Tier >= 4) shake = 9;
+            // The merge has already become the next tier. The top tier bursts, so it echoes itself.
+            int echo = Mathf.Min(merge.Tier + 1, sizes.Length - 1);
+            stage?.Hit(echo, spot, sizes[echo] * Unit);
+            if (merge.Chain > 1) {
+                Combo(merge.Chain, spot);
+                stage?.Chain(merge.Chain, spot);
+                stage?.Slam(.22f * Mathf.Min(merge.Chain, 4), spot);
+            }
+            if (merge.Tier >= 4) {
+                shake = 9;
+                stage?.Slam(.7f, spot);
+            }
         }
 
         void Celebrate() {

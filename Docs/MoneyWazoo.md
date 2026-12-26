@@ -81,6 +81,8 @@ Windows x64 is the development target. Use a portrait 9:16 play area with pillar
 
 Build the case from layered navy card with scuffed amber paint. Reserve cyan for aim and red for overflow. Keep torn edges inside the visual silhouette so players can judge collisions. Use a quiet recessed field and a high-contrast UI Toolkit score, best, target and preview. Keep numbers live. Reuse the exact token art for the preview.
 
+The interface uses Knewave for titles, buttons and cash, and Anton for reading text. Both are OFL fonts in `Assets/Resources/Fonts`. Draw panels with `StreetPanel`, not borders and rounded corners. Print effects use flat key colors and halftone dots, never soft fades. They live in `StreetFx.shader` and react to merges, combos, sprays and overflow. "Print effects: Calm" in Upgrades removes the screen distortion.
+
 | Existing tier | Proposed artwork | Configured points |
 | --- | --- | --- |
 | 0 | Copper star | 1 |

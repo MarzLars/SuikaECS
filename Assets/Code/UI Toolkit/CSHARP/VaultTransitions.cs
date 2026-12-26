@@ -234,7 +234,7 @@ namespace Suika.UI
             label.style.fontSize = Mathf.Min(size, 860f / Mathf.Max(1, value.Length));
             label.style.color = color;
             label.style.unityTextAlign = TextAnchor.MiddleCenter;
-            label.style.unityFontStyleAndWeight = FontStyle.Bold;
+            Marker(label);
             label.style.whiteSpace = WhiteSpace.NoWrap;
             label.usageHints = UsageHints.DynamicTransform;
             Outline(label, Mathf.Clamp(size / 16, 1, 4), Brown);

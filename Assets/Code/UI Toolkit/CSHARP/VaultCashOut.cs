@@ -45,6 +45,8 @@ namespace Suika.UI
             tickers.Clear();
             ResetEffects();
             field = null;
+            stage.Danger = stage.Spraying = false;
+            shownPage = "Cash out";
             payoutPieces.Sort((a, b) => a.Point.y.CompareTo(b.Point.y));
             // A board-clearing merge can leave points but no remaining bodies.
             if (payoutPieces.Count == 0)

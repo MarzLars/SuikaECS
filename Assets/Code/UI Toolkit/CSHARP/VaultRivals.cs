@@ -37,6 +37,7 @@ namespace Suika.UI
         /// <summary>Draws the room and its fixtures. Returns false when the player is offline.</summary>
         bool RoomShell(Shelf shelf) {
             Clear();
+            Arrive("Boxes " + shelf, VaultSky.Scene.Rival);
             wall.Clear();
             roomBusy = false;
             shelves = null;
@@ -60,7 +61,7 @@ namespace Suika.UI
             Border(plaque, 4, Shade(Brass, -.45f));
             frame.Add(plaque);
             var engraving = Text("DEPOSIT BOXES", 28, 30, Brown, 58);
-            engraving.style.unityFontStyleAndWeight = FontStyle.Bold;
+            Marker(engraving);
 
             // Key tags hang from the cabinet and choose the wall.
             string[] tags = { "RIVALS", "FRIENDS", "MY ROUNDS" };
@@ -167,7 +168,7 @@ namespace Suika.UI
                 : "Pick a box. Higher shelves pay more per point.";
             var invitations = holders.FindAll(h => h.Match.direct);
             holders.RemoveAll(h => h.Match.direct);
-            if (invitations.Count > 0) AddShelf("SENT TO YOU", "", Pink, invitations);
+            if (invitations.Count > 0) AddShelf("SENT TO YOU", "", Hot, invitations);
             AddTiers(holders);
         }
 
@@ -196,7 +197,7 @@ namespace Suika.UI
                 label.style.fontSize = 18;
                 label.style.color = ink;
                 label.style.unityTextAlign = side;
-                label.style.unityFontStyleAndWeight = FontStyle.Bold;
+                Marker(label);
                 header.Add(label);
                 return label;
             }
@@ -260,7 +261,7 @@ namespace Suika.UI
                 return holder;
             });
             if (requests.Count > 0) {
-                var grid = AddShelf("KNOCKING", "", Pink, new List<Holder>());
+                var grid = AddShelf("KNOCKING", "", Hot, new List<Holder>());
                 foreach (var id in requests)
                     grid.Add(new VaultBox(() => Turn(() => Room(Shelf.Friends, id)), atlas,
                         profile.Known(id).Name, -1, "LET IN"));
@@ -427,6 +428,7 @@ namespace Suika.UI
         /// <summary>The paper slip found inside an opened box.</summary>
         void Slip(string title, int tier, float height) {
             Clear();
+            Arrive(title, VaultSky.Scene.Rival);
             roomBusy = false;
             var box = Shape(Steel, 8);
             Box(box, 14, 40, 512, 868);
@@ -447,7 +449,7 @@ namespace Suika.UI
         Label Ink(string value, float y, int size, float height = 36) {
             var label = Text(value, y, size, Brown, height);
             Box(label, 72, y, 396, height);
-            label.style.unityFontStyleAndWeight = FontStyle.Bold;
+            Marker(label);
             label.style.rotate = new Rotate(-1.2f);
             return label;
         }
@@ -538,7 +540,8 @@ namespace Suika.UI
                 line.style.fontSize = size;
                 line.style.color = color;
                 line.style.unityTextAlign = TextAnchor.MiddleCenter;
-                line.style.unityFontStyleAndWeight = FontStyle.Bold;
+                // Nameplates are too low for the marker.
+                if (size > 16) Marker(line);
                 line.style.whiteSpace = WhiteSpace.NoWrap;
                 line.style.overflow = Overflow.Hidden;
                 parent.Add(line);

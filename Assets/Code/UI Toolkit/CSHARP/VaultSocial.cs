@@ -8,8 +8,8 @@ namespace Suika.UI
 {
     internal sealed partial class VaultView
     {
-        bool OnlinePage(string title) {
-            Page(title);
+        bool OnlinePage(string title, VaultSky.Scene look = VaultSky.Scene.Rival) {
+            Page(title, look);
             ActionButton("Back", 811, () => Back(Home));
             if (profile.Online) return true;
             Text("Sign in from the login screen to play online.", 400, 23, Cream, 90);

@@ -37,7 +37,7 @@
     padding: 48px;
     align-items: center;
     background-color: rgb(14, 17, 32);
-    border-radius: 18px;
+    border-radius: 6px;
     border-width: 5px;
     border-bottom-width: 12px;
     border-color: rgb(0, 222, 228);
@@ -45,8 +45,10 @@
 }
 
 .card-title {
-    font-size: 58px;
-    color: rgb(0, 222, 228);
+    -unity-font-definition: url("../../../../Resources/Fonts/Knewave.ttf");
+    font-size: 64px;
+    color: rgb(255, 209, 0);
+    rotate: -2deg;
     -unity-text-align: middle-center;
     margin-bottom: 30px;
 }
@@ -78,17 +80,22 @@
     margin: 0 0 26px 0;
     padding: 0;
     color: white;
-    font-size: 48px;
+    -unity-font-definition: url("../../../../Resources/Fonts/Knewave.ttf");
+    font-size: 54px;
     -unity-text-align: middle-center;
     -unity-text-outline-width: 2px;
-    border-radius: 15px;
-    border-width: 5px;
+    border-top-left-radius: 30px;
+    border-top-right-radius: 5px;
+    border-bottom-right-radius: 34px;
+    border-bottom-left-radius: 5px;
+    border-width: 6px;
     border-bottom-width: 18px;
-    transition-property: scale;
-    transition-duration: 0.1s;
+    transition-property: scale, rotate, background-color;
+    transition-duration: 0.14s;
+    transition-timing-function: ease-out-back;
 }
 
-.suika-button:hover { scale: 1.02 1.02; }
+.suika-button:hover { scale: 1.035 1.035; rotate: -1deg; }
 
 .suika-button:active {
     border-bottom-width: 7px;
@@ -98,12 +105,15 @@
 
 .suika-button:disabled { opacity: 0.5; }
 
+.button-play:hover { background-color: rgb(255, 228, 74); }
+.button-blue:hover { background-color: rgb(20, 78, 98); }
+.button-violet:hover { background-color: rgb(214, 18, 108); }
+
 .button-play {
     background-color: rgb(255, 207, 8);
     color: rgb(12, 11, 20);
     border-color: rgb(255, 252, 233);
     border-bottom-color: rgb(254, 102, 22);
-    -unity-font-style: bold;
     -unity-text-outline-width: 0;
 }
 

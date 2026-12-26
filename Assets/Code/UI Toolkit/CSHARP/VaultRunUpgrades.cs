@@ -65,8 +65,9 @@ namespace Suika.UI
                 card.Caption.style.unityTextAlign = TextAnchor.MiddleLeft;
                 Token(card.Caption.parent, info.icon, 39, 44, 54);
                 var price = new Label(Cash(run.Price(perk))) { pickingMode = PickingMode.Ignore };
-                Box(price, 353, 17, 74, 54);
+                Box(price, 334, 19, 82, 54);
                 price.style.fontSize = Mathf.Min(22, 102 / price.text.Length);
+                Marker(price);
                 price.style.color = Gold;
                 price.style.unityTextAlign = TextAnchor.MiddleRight;
                 card.Caption.parent.Add(price);
@@ -94,7 +95,7 @@ namespace Suika.UI
         void ShowBanked(EndlessRun run) {
             long paid = profile.BankEndless(run, rules.BadgeCombos);
             if (paid <= 0) return;
-            Page("Cash banked");
+            Page("Cash banked", VaultSky.Scene.Win);
             var bills = new Image { image = Resources.Load<Texture2D>("CashBill"), pickingMode = PickingMode.Ignore };
             Box(bills, 143, 180, 254, 127);
             frame.Add(bills);
@@ -106,6 +107,7 @@ namespace Suika.UI
             ActionButton("NEW ENDLESS RUN", 645, StartEndless, true);
             ActionButton("Home", 746, () => Back(Home));
             BuildEffects();
+            Stamp("STACKED", 564, Spray);
             Celebrate();
         }
     }

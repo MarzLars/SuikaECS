@@ -1,4 +1,3 @@
-using System;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -17,6 +16,9 @@ namespace Suika.UI
         public static readonly Color Navy = new Color32(14, 17, 32, 255);
         public static readonly Color Well = new Color32(12, 18, 44, 255);
         public static readonly Color Aim = new Color32(255, 246, 185, 255);
+        public static readonly Color Spray = new Color32(0, 246, 250, 255);
+        public static readonly Color Teal = new Color32(10, 223, 231, 255);
+        public static readonly Color Hot = new Color32(255, 32, 138, 255);
         public static readonly Color Brass = new Color32(214, 140, 48, 255);
         public static readonly Color Steel = new Color32(38, 53, 76, 255);
         public static readonly Color Paper = new Color32(244, 232, 200, 255);
@@ -74,18 +76,19 @@ namespace Suika.UI
             };
         }
 
-        /// <summary>An ink panel with a thick lower lip.</summary>
-        public static VisualElement Plate(Color fill, float radius) {
-            radius = Mathf.Min(radius, 10);
-            var plate = Shape(Brown, radius);
-            var rim = Shape(new Color32(0, 222, 228, 255), radius);
-            Inset(rim, 0, 0, 0, 6);
-            var face = Shape(fill, Mathf.Max(0, radius - 5));
-            Inset(face, 5, 5, 5, 11);
-            plate.Add(rim);
-            plate.Add(face);
-            return plate;
+        // Knewave is the marker for titles, buttons and cash. Everything else inherits Anton from the theme.
+        // It stays at regular weight, because it has no bold cut.
+        static Font marker;
+        public static void Marker(VisualElement text) {
+            if (!marker) marker = Resources.Load<Font>("Fonts/Knewave");
+            if (!marker) return;
+            text.style.unityFontDefinition = FontDefinition.FromFont(marker);
+            text.style.unityFontStyleAndWeight = FontStyle.Normal;
         }
+
+        /// <summary>The standard backing. Large radii get the engraved page card, small ones a sticker.</summary>
+        public static VisualElement Plate(Color fill, float radius) => radius > 25
+            ? new StreetPanel(StreetPanel.Style.Bill, fill, Teal) : new StreetPanel(StreetPanel.Style.Sticker, fill, Teal);
 
         public static float Overshoot(float t) {
             t = Mathf.Clamp01(t) - 1;
@@ -93,73 +96,6 @@ namespace Suika.UI
         }
     }
 
-    /// <summary>A chunky button whose face sinks into its lip while pressed.</summary>
-    internal sealed class VaultButton : Button
-    {
-        const float Lip = 8;
-        readonly VisualElement face;
-        public Label Caption { get; }
-
-        public VaultButton(Action action, string title, Color color, float fontSize = 24) : base(action) {
-            text = "";
-            var s = style;
-            s.marginLeft = s.marginRight = s.marginTop = s.marginBottom = 0;
-            s.paddingLeft = s.paddingRight = s.paddingTop = s.paddingBottom = 0;
-            VaultTheme.Border(this, 0, Color.clear);
-            bool primary = color == VaultTheme.Primary;
-            var ink = VaultTheme.Brown;
-            var edge = primary ? VaultTheme.Cream : color == VaultTheme.Berry ?
-                (Color)new Color32(255, 64, 142, 255) : (Color)new Color32(10, 223, 231, 255);
-            VaultTheme.Round(this, 9);
-            s.backgroundColor = primary ? (Color)new Color32(254, 102, 22, 255) : ink;
-            face = VaultTheme.Shape(color, 8);
-            VaultTheme.Border(face, primary ? 4 : 2, edge);
-            Sink(false);
-            Add(face);
-            var slash = VaultTheme.Shape(edge, 0);
-            VaultTheme.Box(slash, 8, 5, primary ? 26 : 12, 3);
-            slash.style.rotate = new Rotate(-12);
-            face.Add(slash);
-            Caption = new Label(title) { pickingMode = PickingMode.Ignore, enableRichText = false };
-            VaultTheme.Inset(Caption, 4, 0, 4, 0);
-            Caption.style.unityTextAlign = TextAnchor.MiddleCenter;
-            Caption.style.whiteSpace = WhiteSpace.Normal;
-            Caption.style.fontSize = fontSize;
-            Caption.style.color = primary ? ink : VaultTheme.Cream;
-            Caption.style.unityFontStyleAndWeight = FontStyle.Bold;
-            if (!primary) VaultTheme.Outline(Caption, 1, ink);
-            face.Add(Caption);
-            void Highlight(bool active) {
-                face.style.backgroundColor = active ? VaultTheme.Shade(color, .16f) : color;
-                VaultTheme.Border(face, primary ? 4 : 2, active ? Color.white : edge);
-            }
-            RegisterCallback<PointerEnterEvent>(_ => Highlight(true));
-            RegisterCallback<PointerLeaveEvent>(_ => Highlight(false));
-            RegisterCallback<FocusInEvent>(_ => Highlight(true));
-            RegisterCallback<FocusOutEvent>(_ => Highlight(false));
-            // The clickable stops propagation, so listen on the way down.
-            RegisterCallback<PointerDownEvent>(_ => Sink(true), TrickleDown.TrickleDown);
-            RegisterCallback<PointerUpEvent>(_ => Sink(false), TrickleDown.TrickleDown);
-            RegisterCallback<PointerLeaveEvent>(_ => Sink(false));
-            RegisterCallback<PointerCaptureOutEvent>(_ => Sink(false));
-        }
-
-        void Sink(bool down) => VaultTheme.Inset(face, 0, down ? Lip - 2 : 0, 0, down ? 2 : Lip);
-    }
-
-    internal sealed class VaultSky : VisualElement
-    {
-        public VaultSky() {
-            name = "VaultSky";
-            pickingMode = PickingMode.Ignore;
-            VaultTheme.Inset(this, 0, 0, 0, 0);
-            style.backgroundColor = VaultTheme.Navy;
-            style.backgroundImage = Resources.Load<Texture2D>("VaultLobby");
-            style.backgroundSize = new BackgroundSize(BackgroundSizeType.Cover);
-            style.backgroundPositionX = new BackgroundPosition(BackgroundPositionKeyword.Center);
-            style.backgroundPositionY = new BackgroundPosition(BackgroundPositionKeyword.Center);
-        }
-    }
     /// <summary>A bobbing row of all six coins for the boot and login screens.</summary>
     internal sealed class VaultCoins : VisualElement
     {

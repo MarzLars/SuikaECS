@@ -50,7 +50,7 @@ namespace Suika.UI
             if (payoutPieces.Count == 0)
                 payoutPieces.Add(new PayoutPiece(2, new Vector2(270, 470), 0, 0, false, 0));
 
-            var shade = Shape(new Color(0.015f, .024f, .07f, .82f), 0);
+            var shade = Shape(new Color(0.015f, .024f, .07f, .62f), 0);
             Inset(shade, 0, 0, 0, 0);
             frame.Add(shade);
             var smokeTexture = Resources.Load<Texture2D>("CashSmoke");
@@ -84,7 +84,7 @@ namespace Suika.UI
                 float spacing = Sweep / Mathf.Max(1, count - 1);
                 float tail = spacing * (count - 1);
                 shade.style.opacity = Mathf.SmoothStep(0, 1, elapsed / (tail + .52f));
-                stage.Begin(aimX);
+                stage.Begin(aimX, Mathf.Clamp01((elapsed - tail - Pop) / Flight));
                 for (int i = 0; i < payoutPieces.Count; i++) {
                     var piece = payoutPieces[i];
                     int group = ((i + 1) * count - 1) / payoutPieces.Count;
@@ -92,7 +92,7 @@ namespace Suika.UI
                     if (t >= 1 || piece.Size == 0) continue;
                     float scale = t < 0 ? 1 : 1 + .22f * Mathf.Sin(t * Mathf.PI) - Mathf.Pow(t, 4);
                     stage.Piece(piece.Face, piece.Point, piece.Size * scale, piece.Angle, piece.Chip,
-                        piece.Chip ? null : Finish(piece.Depth), Color.white);
+                        piece.Depth, Color.white);
                 }
                 stage.End();
 

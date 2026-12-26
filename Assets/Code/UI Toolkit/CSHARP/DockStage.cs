@@ -13,9 +13,8 @@ namespace Suika.UI
         readonly Mesh[] coins = new Mesh[6];
         readonly Material surface;
         readonly MaterialPropertyBlock props = new();
-        readonly CommandBuffer commands = new() { name = "Pirate Loot 3D" };
-        readonly Texture mural = Resources.Load<Texture2D>("PirateCove");
-        readonly Texture atlas;
+        readonly CommandBuffer commands = new() { name = "Bank Vault 3D" };
+        float openedAt = -1;
         readonly RenderTexture target;
         readonly Matrix4x4[] gold = new Matrix4x4[256], diamonds = new Matrix4x4[256];
         int goldCount, diamondCount;
@@ -23,13 +22,10 @@ namespace Suika.UI
         readonly Matrix4x4 projection = GL.GetGPUProjectionMatrix(
             Matrix4x4.Ortho(-270, 270, -480, 480, 1, 1600), true) *
             Matrix4x4.Translate(new Vector3(0, 0, -800));
-        static readonly int SurfaceMap = Shader.PropertyToID("_MainTex");
         static readonly int Tint = Shader.PropertyToID("_DockTint");
-        static readonly int IsMural = Shader.PropertyToID("_Mural");
         static readonly int Projection = Shader.PropertyToID("_DockProjection");
 
-        public DockStage(VisualElement frame, Texture atlas) {
-            this.atlas = atlas;
+        public DockStage(VisualElement frame) {
             var data = Resources.Load<TextAsset>("Dock");
             using var reader = new BinaryReader(new MemoryStream(data.bytes));
             int count = reader.ReadInt32();
@@ -66,36 +62,57 @@ namespace Suika.UI
             frame.Insert(0, image);
         }
 
-        void SetSurface(Texture map, Color tint) {
+        void SetSurface(Color tint, int depth = 0) {
+            props.SetFloat("_Finish", depth);
+            props.SetFloat("_Sweep", Time.unscaledTime * 1.8f + pan.x);
             props.SetMatrix(Projection, projection);
-            props.SetTexture(SurfaceMap, map);
             props.SetColor(Tint, tint);
-            props.SetFloat(IsMural, map == mural ? 1 : 0);
         }
 
-        void Layer(string name, float offset, float sway = 0) {
-            Vector3 shift = new Vector3(pan.x * offset + sway, pan.y * offset, 0);
-            commands.DrawMesh(models[name], Matrix4x4.Translate(shift), surface, 0, 0, props);
+        void Layer(string name, float offset, float x = 0, float y = 0, float rotation = 0) {
+            var shift = new Vector3(pan.x * offset + x, pan.y * offset + y, 0);
+            commands.DrawMesh(models[name], Matrix4x4.TRS(shift, Quaternion.Euler(0,0,rotation),
+                Vector3.one), surface, 0, 0, props);
         }
 
-        public void Begin(float aim) {
-            var time = Time.unscaledTime;
-            var goal = new Vector2(Mathf.Clamp((aim-270)/156, -1, 1) + .12f*Mathf.Sin(time*.48f),
-                .18f*Mathf.Sin(time*.69f));
+        public void Begin(float aim, float closing = 0) {
+            float now = Time.unscaledTime;
+            if (openedAt < 0) openedAt = now;
+            float open = Mathf.Min(Mathf.Clamp01((now-openedAt)/.85f), 1-Mathf.Clamp01(closing));
+            var goal = new Vector2(Mathf.Clamp((aim-270)/156, -1, 1) + .12f*Mathf.Sin(now*.48f),
+                .18f*Mathf.Sin(now*.69f));
             pan = Vector2.Lerp(pan, goal, 1 - Mathf.Exp(-6*Time.unscaledDeltaTime));
+            RenderVault(open, closing > 0);
+        }
+
+        void RenderVault(float open, bool cashout) {
             commands.Clear();
             commands.SetRenderTarget(target);
             commands.ClearRenderTarget(true, true, Color.black);
-            SetSurface(mural, Color.white);
-            Layer("Mural", -5);
-            SetSurface(Texture2D.whiteTexture, Color.white);
-            Layer("Chains", -15, 3*Mathf.Sin(time*1.2f));
+            SetSurface(Color.white * .55f);
+            Layer("Wall", -4);
+            Layer("Safe", -11);
+            SetSurface(Color.white * .29f);
+            Layer("Wheel", -11, 0, -108, -120 * Mathf.SmoothStep(0,1,open));
+            SetSurface(Color.white * .58f);
+            float travel = 184 * Mathf.SmoothStep(0,1,(open-.09f)/.91f);
+            if (open < 1) {
+                Layer("Left", 0, -travel);
+                Layer("Right", 0, travel);
+            }
+            Layer("Boxes", -6);
+            Layer("Header", -2);
+            SetSurface(Color.white * .82f);
+            Layer("Tags", -6);
+            Layer("Bolts", 5, 0, 12*Mathf.SmoothStep(0,1,open));
+            SetSurface(Color.white);
             Layer("Frame", 0);
+            if (!cashout) Layer("Emitters", 0, 0, 480-VaultView.LossLine);
             goldCount = diamondCount = 0;
         }
 
         public void Piece(int tier, Vector2 point, float diameter, float degrees, bool chip,
-            RenderTexture foil, Color tint, bool held = false) {
+            int depth, Color tint, bool held = false) {
             float tilt = held ? 21*Mathf.Sin(Time.unscaledTime*2) : pan.x*9 + (point.x-270)*.032f;
             var rotation = Quaternion.Euler(held ? 12 : 5, tilt, -degrees);
             var matrix = Matrix4x4.TRS(new Vector3(point.x-270, 480-point.y, held ? 55 : 0),
@@ -104,13 +121,13 @@ namespace Suika.UI
                 if (tier == 2 && goldCount < gold.Length) { gold[goldCount++] = matrix; return; }
                 if (tier == 5 && diamondCount < diamonds.Length) { diamonds[diamondCount++] = matrix; return; }
             }
-            SetSurface(foil ? foil : atlas, tint);
+            SetSurface(tint, chip ? 0 : depth);
             commands.DrawMesh(chip ? models[tier == 2 ? "Chip2" : "Chip5"] : coins[tier],
                 matrix, surface, 0, 0, props);
         }
 
         public void End() {
-            SetSurface(atlas, Color.white);
+            SetSurface(Color.white);
             if (goldCount > 0) commands.DrawMeshInstanced(models["Chip2"], 0, surface, 0, gold, goldCount, props);
             if (diamondCount > 0) commands.DrawMeshInstanced(models["Chip5"], 0, surface, 0, diamonds, diamondCount, props);
             Graphics.ExecuteCommandBuffer(commands);

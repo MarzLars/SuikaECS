@@ -1,6 +1,5 @@
 Shader "Hidden/Suika/Dock"
 {
-    Properties { _MainTex ("Surface", 2D) = "white" {} }
     SubShader
     {
         Pass
@@ -12,10 +11,9 @@ Shader "Hidden/Suika/Dock"
             #pragma fragment frag
             #pragma multi_compile_instancing
             #include "UnityCG.cginc"
-            sampler2D _MainTex;
             float4x4 _DockProjection;
             float4 _DockTint;
-            float _Mural;
+            float _Finish, _Sweep;
 
             struct Input {
                 float4 position : POSITION;
@@ -43,24 +41,44 @@ Shader "Hidden/Suika/Dock"
                 return o;
             }
             half4 frag(Output i) : SV_Target {
-                float3 albedo = tex2D(_MainTex,i.uv).rgb*i.color.rgb;
-                if (_Mural > .5) {
-                    float edge = smoothstep(.23,.36,abs(i.uv.x-.5));
-                    return half4(albedo*lerp(.13,.48,edge),1);
+                // Packed material IDs from Blender: metal, gemstone, inset, scenery.
+                if (i.color.a < .95) {
+                    float3 baseColor = pow(i.color.rgb,2.2);
+                    float3 n = normalize(i.normal + float3(i.local.xy*.42,0));
+                    float3 r = reflect(float3(0,0,-1),n);
+                    float band = r.y - r.x*.5 + i.local.y*.7;
+                    float edge = pow(1-saturate(n.z),3);
+                    float gleam = 1-smoothstep(.03,.18,abs(band-.43));
+                    float light = .23 + .88*smoothstep(-.3,.24,band) + .66*gleam
+                        + .74*(1-smoothstep(.04,.15,abs(band+.78)));
+                    float3 lit = baseColor*light + gleam*gleam*.42 + edge*.16;
+                    if (i.color.a > .63) lit = baseColor;
+                    else {
+                        if (i.color.a > .38) {
+                            float facet = .5+.5*cos(dot(normalize(i.normal),float3(24,11,17)));
+                            lit = baseColor*(.25+1.32*facet)*(.6+.55*light)
+                                + .48*pow(facet,6) + .36*gleam + edge*.22;
+                            // Broken studio reflections across the table of a cut stone.
+                            float strip = abs(dot(i.local.xy,float2(1,-.64)) + .32*r.x + .21*r.y);
+                            float flash = 1-smoothstep(.025,.048,strip);
+                            flash += .55*(1-smoothstep(.006,.013,abs(strip-.071)));
+                            lit += (.32*baseColor + .56*flash)*saturate(n.z*2);
+                        }
+                        if (_Finish >= 2) {
+                            float phase = band*5+i.local.x*7+_Sweep;
+                            float3 foil = _Finish >= 3 ? .52+.48*cos(phase+float3(0,2,4))
+                                : float3(.55,.8,1)*(.7+.4*cos(phase));
+                            lit = lerp(lit,foil*light,.62)+pow(saturate(cos(phase)),24)*.6;
+                        }
+                    }
+                    return half4(lit*_DockTint.rgb,1);
                 }
-                bool prop = i.color.b < .999 || i.color.r < .999;
-                if (prop) {
-                    float2 grain = floor(i.local.xy * float2(.6,1.75));
-                    float wear = frac(52.982 * frac(dot(grain,float2(.06711,.00584))));
-                    albedo = pow(albedo,2.2) * (.68 + .32 * wear);
-                    albedo += .12 * step(.965,wear);
-                }
+                float2 grain = floor(i.local.xy * float2(.6,1.75));
+                float wear = frac(52.982 * frac(dot(grain,float2(.06711,.00584))));
+                float3 albedo = pow(i.color.rgb,2.2) * (.78 + .22 * wear);
                 float3 n = normalize(i.normal);
-                float3 l = normalize(float3(-.55,.7,.85));
-                float diffuse = saturate(dot(n,l));
-                float shine = pow(saturate(dot(n,normalize(l+float3(0,0,1)))),32);
-                float3 rim = float3(.02,.75,1)*saturate(-n.x)+float3(1,.02,.31)*saturate(n.x);
-                float3 lit = albedo*(.44+.8*diffuse)+shine*(prop ? .14 : .26)+rim*(prop ? .1 : .28);
+                float key = saturate(dot(n,normalize(float3(-.55,.7,.85))));
+                float3 lit = albedo*(.32+1.1*key) + .055*pow(key,12);
                 return half4(lit*_DockTint.rgb,1);
             }
             ENDCG

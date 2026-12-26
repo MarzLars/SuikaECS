@@ -36,7 +36,8 @@ namespace Suika.UI
         readonly float[] sizes = new float[6];
         static readonly Color Soft = new Color32(178, 209, 219, 255);
         const float Width = 540, Height = 960;
-        const float Unit = 78, Floor = 870, LossLine = Floor - 6.4f * Unit;
+        const float Unit = 78, Floor = 870;
+        internal const float LossLine = Floor - 6.4f * Unit;
         const float HeldHeight = 9.5f;
         Label scoreText, alert;
         VisualElement field, guide;
@@ -55,7 +56,7 @@ namespace Suika.UI
             root.style.flexGrow = 1;
             root.Add(new VaultSky());
             root.Add(frame);
-            frame.RegisterCallback<DetachFromPanelEvent>(_ => { stage?.Dispose(); stage = null; ReleaseFoil(); });
+            frame.RegisterCallback<DetachFromPanelEvent>(_ => { stage?.Dispose(); stage = null; });
             Box(frame, 0, 0, Width, Height);
             ApplyControls();
             Resize();
@@ -130,7 +131,6 @@ namespace Suika.UI
             frame.Clear();
             stage?.Dispose();
             stage = null;
-            ReleaseFoil();
             tickers.Clear();
             births.Clear();
             ResetEffects();
@@ -248,7 +248,7 @@ namespace Suika.UI
 
         public void Play(VaultRun run, EndlessRun endless) {
             Clear();
-            stage = new DockStage(frame, atlas);
+            stage = new DockStage(frame);
             startedAt = Time.time;
             shownScore = -1;
             scoreChanged = -1;
@@ -308,16 +308,20 @@ namespace Suika.UI
             }
         }
 
+        VisualElement laserGlow;
         void Case() {
-            const float left = 94, right = 446;
-            var line = new VisualElement { pickingMode = PickingMode.Ignore };
-            Box(line, left, LossLine, right - left, 4);
-            field.Add(line);
-            for (int i = 0; i < 16; i++) {
-                var dash = Shape(Danger, 2);
-                Box(dash, 4 + 22 * i, 0, 13, 4);
-                line.Add(dash);
+            // The beam and the two 3D emitters share the exact overflow height.
+            void Beam(float height, Color color) {
+                var strip = Shape(color, 0);
+                strip.pickingMode = PickingMode.Ignore;
+                Box(strip, 94, LossLine - height/2, 352, height);
+                field.Add(strip);
+                laserGlow ??= strip;
             }
+            laserGlow = null;
+            Beam(12, new Color(1,.025f,.1f,.32f));
+            Beam(4, new Color(1,.025f,.16f,.78f));
+            Beam(1.5f, new Color(1,.82f,.82f,1));
         }
 
         void AimGuide() {
@@ -354,7 +358,7 @@ namespace Suika.UI
             if (ready) {
                 byte tier = DropperSpawnSequenceService.GetTier(config.Seed, config.NextSpawnIndex, config.SpawnTierCount);
                 var spot = ToFrame(x, HeldHeight);
-                stage.Piece(tier, spot, sizes[tier] * Unit, 0, false, null, Color.white, true);
+                stage.Piece(tier, spot, sizes[tier] * Unit, 0, false, 0, Color.white, true);
             }
             if (Keyboard.current?.escapeKey.wasPressedThisFrame == true) Leave = true;
         }
@@ -385,8 +389,8 @@ namespace Suika.UI
             var spot = ToFrame(x, y);
             if (capture) payoutPieces.Add(new PayoutPiece(face, spot, size, degrees, item.CanMerge == 0, item.ChainDepth));
             var tint = warning && Mathf.Sin(Time.time * 16) > 0 ? Danger : Color.white;
-            stage.Piece(face, spot, size * zoom, degrees, item.CanMerge == 0,
-                item.CanMerge == 0 ? null : Finish(item.ChainDepth), tint);
+            stage.Piece(face, spot, size * Mathf.Min(1, zoom), degrees, item.CanMerge == 0,
+                item.ChainDepth, tint);
 
             float side = Mathf.Abs(spot.x - aimX), radius = size / 2;
             if (side < radius) landing = Mathf.Min(landing, spot.y - Mathf.Sqrt(radius * radius - side * side));
@@ -397,6 +401,8 @@ namespace Suika.UI
             ShowScore(total);
             if (cashButton != null && cashButton.enabledSelf != endless.CanStop(total))
                 cashButton.SetEnabled(endless.CanStop(total));
+            laserGlow.style.opacity = countdown < float.PositiveInfinity
+                ? .62f + .38f * Mathf.Sin(Time.unscaledTime * 17) : .24f;
             if (countdown < float.PositiveInfinity) {
                 alert.text = $"Overflow in {Mathf.Max(1, Mathf.CeilToInt(countdown))}";
                 alert.style.color = Danger;

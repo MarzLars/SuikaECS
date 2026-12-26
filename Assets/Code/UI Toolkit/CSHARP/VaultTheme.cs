@@ -151,7 +151,7 @@ namespace Suika.UI
             pickingMode = PickingMode.Ignore;
             VaultTheme.Inset(this, 0, 0, 0, 0);
             style.backgroundColor = VaultTheme.Navy;
-            style.backgroundImage = Resources.Load<Texture2D>("PirateCove");
+            style.backgroundImage = Resources.Load<Texture2D>("VaultLobby");
             style.backgroundSize = new BackgroundSize(BackgroundSizeType.Cover);
             style.backgroundPositionX = new BackgroundPosition(BackgroundPositionKeyword.Center);
             style.backgroundPositionY = new BackgroundPosition(BackgroundPositionKeyword.Center);
@@ -182,13 +182,9 @@ namespace Suika.UI
         }
     }
 
-    /// <summary>One coin face from the shared atlas. Moves by transform so layout stays untouched.</summary>
+    /// <summary>One treasure render from the shared atlas. Moves by transform so layout stays untouched.</summary>
     internal sealed class VaultToken : VisualElement
     {
-        static readonly Vector2[] Centers = {
-            new(255, 255), new(767, 255), new(1280, 255),
-            new(255, 767), new(767, 767), new(1280, 767)
-        };
         int tier = -1;
         float size = -1;
 
@@ -205,13 +201,12 @@ namespace Suika.UI
             if (tier == nextTier && Mathf.Approximately(size, nextSize)) return;
             tier = nextTier;
             size = nextSize;
-            const float radius = 253;
-            float zoom = size / (radius * 2);
+            const float cell = 512;
+            float zoom = size / cell;
             style.width = style.height = size;
-            VaultTheme.Round(this, size / 2);
             style.backgroundSize = new BackgroundSize(1536 * zoom, 1024 * zoom);
-            style.backgroundPositionX = new BackgroundPosition(BackgroundPositionKeyword.Left, (radius - Centers[tier].x) * zoom);
-            style.backgroundPositionY = new BackgroundPosition(BackgroundPositionKeyword.Top, (radius - Centers[tier].y) * zoom);
+            style.backgroundPositionX = new BackgroundPosition(BackgroundPositionKeyword.Left, -(tier % 3) * size);
+            style.backgroundPositionY = new BackgroundPosition(BackgroundPositionKeyword.Top, -(tier / 3) * size);
         }
 
         public void Place(float x, float y, float degrees = 0, float zoom = 1) {

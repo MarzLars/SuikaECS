@@ -7,7 +7,7 @@ using UnityEngine.UIElements;
 
 namespace Suika.UI
 {
-    public class LeaderboardScreen : UIScreen
+    public sealed class LeaderboardScreen : UIScreen
     {
         ScrollView m_LeaderboardList;
         Label m_StatusLabel;
@@ -33,7 +33,7 @@ namespace Suika.UI
         }
 
         [Serializable]
-        private class EntryMetadata {
+        private sealed class EntryMetadata {
             public uint seed;
         }
 

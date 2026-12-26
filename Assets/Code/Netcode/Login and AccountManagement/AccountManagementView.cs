@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.UIElements;
 namespace Suika.Scripts.Login_and_AccountManagement
 {
-    public class AccountManagementView : MonoBehaviour
+    public sealed class AccountManagementView : MonoBehaviour
     {
         // Main Elements
         [SerializeField] UIDocument m_Document;

@@ -11,9 +11,9 @@ namespace SuikaScripts
     public struct ClipVelocitiesData : IComponentData
     { }
 
-    public class VelocityClipping : MonoBehaviour
+    public sealed class VelocityClipping : MonoBehaviour
     {
-        class VelocityClippingBaker : Baker<VelocityClipping>
+        sealed class VelocityClippingBaker : Baker<VelocityClipping>
         {
             public override void Bake(VelocityClipping authoring) {
                 var entity = GetEntity(TransformUsageFlags.Dynamic);

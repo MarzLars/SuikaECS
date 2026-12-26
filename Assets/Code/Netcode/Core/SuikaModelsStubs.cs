@@ -8,7 +8,7 @@ using System;
 namespace Unity.Services.CloudCode.GeneratedBindings.SuikaUGSCloud.Models
 {
     [Serializable]
-    public class ProfilePicture
+    public sealed class ProfilePicture
     {
         public string Type { get; set; }
         public int ImageId { get; set; }
@@ -22,7 +22,7 @@ namespace Unity.Services.CloudCode.GeneratedBindings.SuikaUGSCloud.Models
     ///   - LastSeedUsed : seed value of the run that produced HighScore
     /// </summary>
     [Serializable]
-    public class PlayerData
+    public sealed class PlayerData
     {
         public string DisplayName { get; set; }
         public int HighScore { get; set; }
@@ -30,7 +30,7 @@ namespace Unity.Services.CloudCode.GeneratedBindings.SuikaUGSCloud.Models
     }
 
     [Serializable]
-    public class PlayerInitializationResponse
+    public sealed class PlayerInitializationResponse
     {
         public PlayerData PlayerData { get; set; }
         public ProfilePicture ProfilePicture { get; set; }

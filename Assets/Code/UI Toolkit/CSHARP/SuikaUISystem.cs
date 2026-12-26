@@ -31,7 +31,7 @@ namespace Suika.UI
     }
 
     [UpdateInGroup(typeof(PresentationSystemGroup))]
-    public partial class SuikaUISystem : SystemBase
+    public sealed partial class SuikaUISystem : SystemBase
     {
         SuikaPanelRoot panel;
         VaultView view;

@@ -13,7 +13,7 @@ namespace Suika.Scripts.Core
     /// Handles initial sign-in with cached credentials, access token expiry recovery,
     /// and authentication state changes through events. 
     /// </summary>
-    public class PlayerAuthenticationManager : IDisposable
+    public sealed class PlayerAuthenticationManager : IDisposable
     {
         public bool IsSignedIn => AuthenticationService.Instance.IsSignedIn;
         public bool IsSignedInAnonymously => IsSignedIn

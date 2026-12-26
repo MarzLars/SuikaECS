@@ -10,7 +10,7 @@ namespace Suika.Scripts.Core
     /// Routes app flow across InitBoot, MainLogin, and MergeGame.
     /// Emits game-level events consumed by PlayerDataManager and LeaderboardManager.
     /// </summary>
-    public class GameManagerUGS : MonoBehaviour
+    public sealed class GameManagerUGS : MonoBehaviour
     {
         SceneLoader m_SceneLoader;
         PlayerAuthenticationManager m_AuthenticationManager;

@@ -5,7 +5,7 @@ using UnityEngine.UIElements;
 namespace Suika.UI
 {
     // displays the play button
-    public class StartScreen : UIScreen
+    public sealed class StartScreen : UIScreen
     {
         Button m_PlayButton;
         Button m_SettingsButton;

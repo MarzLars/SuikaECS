@@ -9,7 +9,7 @@ namespace Suika.Scripts.Login_and_AccountManagement
     /// Handles the main menu login functionality.
     /// This class manages the UI elements for login options, including guest play and cloud save loading.
     /// </summary>
-    public class MainMenuLoginView : MonoBehaviour
+    public sealed class MainMenuLoginView : MonoBehaviour
     {
         [SerializeField] UIDocument m_MainMenuUI;
         [SerializeField] VisualTreeAsset m_LoginUxml;

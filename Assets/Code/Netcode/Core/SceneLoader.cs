@@ -9,7 +9,7 @@ namespace Suika.Scripts.Core
     /// Handles scene loading operations.
     /// Provides smooth asynchronous scene loading and proper scene initialization.
     /// </summary>
-    public class SceneLoader
+    public sealed class SceneLoader
     {
         // Scene loading shows progress up to 90%, then smoothly completes
         const float k_LoadProgressThreshold = 0.9f;

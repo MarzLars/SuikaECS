@@ -7,7 +7,7 @@ using UnityEngine;
 namespace SuikaScripts
 {
     [DisallowMultipleComponent]
-    public class SuikaGameConfigAuthoring : MonoBehaviour
+    public sealed class SuikaGameConfigAuthoring : MonoBehaviour
     {
         [Tooltip("ScriptableObject containing all prefab definitions and game config")]
         public SuikaGameConfigData configData;
@@ -16,7 +16,7 @@ namespace SuikaScripts
         public uint seed = DropperSpawnSequenceService.DefaultSeed;
 
 
-        class SuikaGameConfigBaker : Baker<SuikaGameConfigAuthoring>
+        sealed class SuikaGameConfigBaker : Baker<SuikaGameConfigAuthoring>
         {
             public override void Bake(SuikaGameConfigAuthoring authoring) {
                 if (!authoring.configData)

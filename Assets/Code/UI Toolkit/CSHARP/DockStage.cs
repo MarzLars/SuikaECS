@@ -63,6 +63,7 @@ namespace Suika.UI
                 name = "Vault stage", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp
             };
             Resize();
+            WarmUp();
             screen = new Image { image = target, pickingMode = PickingMode.Ignore, scaleMode = ScaleMode.StretchToFill };
             VaultTheme.Box(screen, 0, 0, 540, 960);
             frame.Insert(0, screen);

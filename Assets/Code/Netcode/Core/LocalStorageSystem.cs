@@ -13,7 +13,7 @@ namespace Suika.Scripts.Core
     /// Provides methods to save and load JSON files to/from the application's persistent data path,
     /// with error handling and logging for debugging.
     /// </summary>
-    public class LocalStorageSystem
+    public sealed class LocalStorageSystem
     {
         const string k_PlayerDataFileName = "player_data.json";
         const string k_ProfilePictureFileName = "profile_picture.json";

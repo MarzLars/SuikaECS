@@ -6,7 +6,7 @@ using Logger = Suika.Scripts.Utilities.Logger;
 
 namespace Suika.Scripts.Login_and_AccountManagement
 {
-    public class SignInOptionsUIController : MonoBehaviour
+    public sealed class SignInOptionsUIController : MonoBehaviour
     {
         [SerializeField] SignInOptionsView m_SignInOptionsView;
         [SerializeField] MainMenuLoginUIController m_MainMenuLoginController;

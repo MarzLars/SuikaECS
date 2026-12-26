@@ -105,6 +105,25 @@ namespace Suika.UI
             shock = new Wave { Spot = StreetFx.FromFrame(spot), Start = Time.unscaledTime, Strength = strength };
         }
 
+        // A variant compiles on its first draw, which would stall the first merge. Draw each one now,
+        // collapsed to a point, into targets shaped like the real ones.
+        void WarmUp() {
+            commands.Clear();
+            commands.SetRenderTarget(target);
+            commands.DrawMesh(coins[0], Matrix4x4.zero, surface, 0, 0, props);
+            if (surface.enableInstancing)
+                commands.DrawMeshInstanced(coins[0], 0, surface, 0, new[] { Matrix4x4.zero }, 1, props);
+            var print = RenderTexture.GetTemporary(16, 16, 0);
+            if (fx) {
+                commands.DrawMesh(StreetFx.Quad, Matrix4x4.zero, fx, 0, StreetFx.Well, paint);
+                commands.DrawMesh(coins[0], Matrix4x4.zero, fx, 0, StreetFx.Echo, paint);
+                commands.SetRenderTarget(print);
+                commands.DrawMesh(StreetFx.Quad, Matrix4x4.zero, fx, 0, StreetFx.Print, paint);
+            }
+            Graphics.ExecuteCommandBuffer(commands);
+            RenderTexture.ReleaseTemporary(print);
+        }
+
         void DrawWell() {
             if (!fx) return;
             float now = Time.unscaledTime, step = Time.unscaledDeltaTime;

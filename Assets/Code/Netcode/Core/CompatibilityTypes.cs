@@ -68,7 +68,7 @@ namespace Unity.Services.Authentication
 
 namespace Suika.Scripts.PlayerDataManagement
 {
-    public class RandomProfilePicturesSO : ScriptableObject
+    public sealed class RandomProfilePicturesSO : ScriptableObject
     {
         public Sprite[] ProfilePictures = Array.Empty<Sprite>();
     }
@@ -133,7 +133,7 @@ namespace Suika.Scripts.Core
     }
 
     // Minimal HubUIController stub referenced by AccountManagementUIController
-    public class HubUIController : UnityEngine.MonoBehaviour
+    public sealed class HubUIController : UnityEngine.MonoBehaviour
     {
         public void ShowMainHub() { }
         public void HandleToggleAccountManagementMenu() { }

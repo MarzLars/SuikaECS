@@ -16,7 +16,7 @@ namespace Suika.Scripts.Core
     /// Note: This demo implements basic connectivity handling - production games should implement more robust
     /// offline functionality and recovery strategies using the status information this class provides.
     /// </summary>
-    public class NetworkConnectivityHandler : MonoBehaviour, IDisposable
+    public sealed class NetworkConnectivityHandler : MonoBehaviour, IDisposable
     {
         [SerializeField] string m_UgsCheckUrl = "https://services.api.unity.com/";
         

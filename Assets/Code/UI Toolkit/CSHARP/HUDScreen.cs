@@ -5,7 +5,7 @@ using UnityEngine.UIElements;
 namespace Suika.UI
 {
     // displays score and next fruit
-    public class HUDScreen : UIScreen
+    public sealed class HUDScreen : UIScreen
     {
         VisualElement m_DropperBoundsLine;
         VisualElement m_DropperMarker;

@@ -11,7 +11,7 @@ namespace Suika.Scripts.Login_and_AccountManagement
     /// <summary>
     /// Manages anonymous guest authentication with Unity Gaming Services
     /// </summary>
-    public class GuestPlayAnonymousSignIn : MonoBehaviour
+    public sealed class GuestPlayAnonymousSignIn : MonoBehaviour
     {
         // Not using -- profiles can be used to have multiple accounts on a single device
         string m_ProfileNameInput = "Cousin Steve";

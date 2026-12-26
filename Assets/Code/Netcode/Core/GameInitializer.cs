@@ -19,7 +19,7 @@ namespace Suika.Scripts.Core
     /// player data, and the async leaderboard/seed systems for the Suika merge game.
     /// </summary>
     [NoAutoStaticsCleanup]
-    public class GameInitializer : MonoBehaviour
+    public sealed class GameInitializer : MonoBehaviour
     {
         [Tooltip("Dev: clears session token and local data on start (auto-disables on play-stop).")]
         [SerializeField] bool m_DeleteAccountOnStart;

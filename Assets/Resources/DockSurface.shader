@@ -34,13 +34,14 @@ Shader "Hidden/Suika/Dock"
                 o.position = mul(_DockProjection, p);
                 o.normal = UnityObjectToWorldNormal(v.normal);
                 o.local = v.position.xyz;
-                o.color = v.color;
+                // Linearize the flat vertex colours once per vertex, not once per pixel.
+                o.color = half4(pow(v.color.rgb, 2.2), v.color.a);
                 return o;
             }
             half4 frag(Output i) : SV_Target {
                 // Packed material IDs from Blender: metal, gemstone, inset, scenery.
                 if (i.color.a < .95) {
-                    half3 baseColor = pow(i.color.rgb,2.2);
+                    half3 baseColor = i.color.rgb;
                     float3 n = normalize(i.normal + float3(i.local.xy*.42,0));
                     float3 r = reflect(float3(0,0,-1),n);
                     float band = r.y - r.x*.5 + i.local.y*.7;
@@ -73,7 +74,7 @@ Shader "Hidden/Suika/Dock"
                 // Continuous brushed steel. Fade fine lines when the pixel footprint grows.
                 float brush = dot(i.local.xy, float2(.36, 2.7));
                 half wear = .94 + .045 * sin(brush) * (1 - smoothstep(.65, 3, fwidth(brush)));
-                half3 albedo = pow(i.color.rgb,2.2) * wear;
+                half3 albedo = i.color.rgb * wear;
                 float3 n = normalize(i.normal);
                 half key = saturate(dot(n,normalize(float3(-.55,.7,.85))));
                 half3 lit = albedo*(.32+1.1*key) + .055*pow(key,12);

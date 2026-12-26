@@ -135,25 +135,26 @@ namespace Suika.UI
             commands.Clear();
             commands.SetRenderTarget(target);
             commands.ClearRenderTarget(true, true, Color.black);
-            SetSurface(Color.white * vaultBrightness * .55f);
-            Layer("Wall", -4);
-            Layer("Safe", -11);
-            SetSurface(Color.white * vaultBrightness * .29f);
-            Layer("Wheel", -11, 0, -108, -120 * Mathf.SmoothStep(0,1,open));
+            // Opaque layers go nearest first, so depth testing skips the pixels they hide.
+            SetSurface(Color.white * vaultBrightness);
+            if (!cashout) Layer("Emitters", 0, 0, 480-VaultView.LossLine);
+            Layer("Frame", 0);
+            SetSurface(Color.white * vaultBrightness * .82f);
+            Layer("Bolts", 5, 0, 12*Mathf.SmoothStep(0,1,open));
+            Layer("Tags", -6);
             SetSurface(Color.white * vaultBrightness * .58f);
+            Layer("Header", -2);
+            Layer("Boxes", -6);
             float travel = 184 * Mathf.SmoothStep(0,1,(open-.09f)/.91f);
             if (open < 1) {
-                Layer("Left", 0, -travel);
                 Layer("Right", 0, travel);
+                Layer("Left", 0, -travel);
             }
-            Layer("Boxes", -6);
-            Layer("Header", -2);
-            SetSurface(Color.white * vaultBrightness * .82f);
-            Layer("Tags", -6);
-            Layer("Bolts", 5, 0, 12*Mathf.SmoothStep(0,1,open));
-            SetSurface(Color.white * vaultBrightness);
-            Layer("Frame", 0);
-            if (!cashout) Layer("Emitters", 0, 0, 480-VaultView.LossLine);
+            SetSurface(Color.white * vaultBrightness * .29f);
+            Layer("Wheel", -11, 0, -108, -120 * Mathf.SmoothStep(0,1,open));
+            SetSurface(Color.white * vaultBrightness * .55f);
+            Layer("Safe", -11);
+            Layer("Wall", -4);
             System.Array.Clear(counts, 0, counts.Length);
             DrawWell();
         }

@@ -43,4 +43,5 @@
   <Project Path="Library/PackageCache/com.unity.purchasing@64bc0fe1a35a/Runtime/AppleMacos/Unity.Purchasing.AppleMacos.gen.csproj" />
   <Project Path="Library/PackageCache/com.unity.purchasing@64bc0fe1a35a/Runtime/AppleMacosStub/Unity.Purchasing.AppleMacosStub.gen.csproj" />
   <Project Path="Library/PackageCache/com.unity.purchasing@64bc0fe1a35a/Runtime/AppleStub/Unity.Purchasing.AppleStub.gen.csproj" />
+  <Project Path="Library/PackageCache/com.unity.multiplayer.tools@a315ce14f77f/NetStats/Runtime/Unity.Multiplayer.Tools.NetStats.gen.csproj" />
 </Solution>

@@ -393,7 +393,7 @@ namespace Suika.UI
                 item.ChainDepth, tint);
 
             float side = Mathf.Abs(spot.x - aimX), radius = size / 2;
-            if (side < radius) landing = Mathf.Min(landing, spot.y - Mathf.Sqrt(radius * radius - side * side));
+            if (item.CanMerge != 0 && side < radius) landing = Mathf.Min(landing, spot.y - Mathf.Sqrt(radius * radius - side * side));
         }
 
         public void EndFrame(float countdown, long total, VaultRun run, EndlessRun endless) {

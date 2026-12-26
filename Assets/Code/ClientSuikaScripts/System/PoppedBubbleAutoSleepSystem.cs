@@ -6,7 +6,7 @@ using Unity.Physics.Systems;
 namespace SuikaScripts
 {
     /// <summary>
-    ///     Destroys burst dust after its delay, so it never accumulates in the physics world.
+    ///     Takes settled burst dust out of the physics world. It stays on the board, drawn but not simulated.
     /// </summary>
     [UpdateInGroup(typeof(FixedStepSimulationSystemGroup))]
     [UpdateBefore(typeof(PhysicsSystemGroup))]
@@ -37,10 +37,12 @@ namespace SuikaScripts
         [WithAll(typeof(PhysicsVelocity))] // Only process spheres that are currently dynamic
         partial struct PoppedBubbleSleepJob : IJobEntity
         {
+            const float RestSpeed = 0.4f, MaxExtraSeconds = 3f;
             public float DeltaTime;
             public EntityCommandBuffer.ParallelWriter ECB;
 
-            void Execute(Entity entity, [ChunkIndexInQuery] int chunkIndex, ref PoppedBubbleSleepTimer timer) {
+            void Execute(Entity entity, [ChunkIndexInQuery] int chunkIndex, ref PoppedBubbleSleepTimer timer,
+                in PhysicsVelocity velocity) {
                 if (timer.IsSleeping != 0)
                     return;
 
@@ -48,8 +50,14 @@ namespace SuikaScripts
                 if (timer.SecondsRemaining > 0f)
                     return;
 
+                // Wait for the piece to come to rest, so it does not hang in mid-air, but not forever.
+                if (timer.SecondsRemaining > -MaxExtraSeconds &&
+                    Unity.Mathematics.math.lengthsq(velocity.Linear) > RestSpeed * RestSpeed)
+                    return;
+
                 timer.IsSleeping = 1;
-                ECB.DestroyEntity(chunkIndex, entity);
+                ECB.RemoveComponent<PhysicsWorldIndex>(chunkIndex, entity);
+                ECB.RemoveComponent<PhysicsVelocity>(chunkIndex, entity);
             }
         }
     }

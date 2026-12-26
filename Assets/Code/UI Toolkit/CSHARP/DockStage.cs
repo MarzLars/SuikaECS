@@ -16,8 +16,11 @@ namespace Suika.UI
         readonly CommandBuffer commands = new() { name = "Bank Vault 3D" };
         float openedAt = -1;
         readonly RenderTexture target;
-        readonly Matrix4x4[] gold = new Matrix4x4[256], diamonds = new Matrix4x4[256];
-        int goldCount, diamondCount;
+        // One instanced batch per model: the six coins, then the two chips.
+        static readonly string[] BatchModels =
+            { "Coin0", "Coin1", "Coin2", "Coin3", "Coin4", "Coin5", "Chip2", "Chip5" };
+        readonly Matrix4x4[][] batches = new Matrix4x4[8][];
+        readonly int[] counts = new int[8];
         Vector2 pan;
         readonly Matrix4x4 projection = GL.GetGPUProjectionMatrix(
             Matrix4x4.Ortho(-270, 270, -480, 480, 1, 1600), true) *
@@ -51,6 +54,7 @@ namespace Suika.UI
                 models.Add(name, mesh);
             }
             for (int i = 0; i < coins.Length; i++) coins[i] = models["Coin" + i];
+            for (int i = 0; i < batches.Length; i++) batches[i] = new Matrix4x4[1023]; // DrawMeshInstanced limit
             surface = new Material(Resources.Load<Shader>("DockSurface")) {
                 enableInstancing = SystemInfo.supportsInstancing
             };
@@ -108,7 +112,7 @@ namespace Suika.UI
             SetSurface(Color.white);
             Layer("Frame", 0);
             if (!cashout) Layer("Emitters", 0, 0, 480-VaultView.LossLine);
-            goldCount = diamondCount = 0;
+            System.Array.Clear(counts, 0, counts.Length);
         }
 
         public void Piece(int tier, Vector2 point, float diameter, float degrees, bool chip,
@@ -117,9 +121,10 @@ namespace Suika.UI
             var rotation = Quaternion.Euler(held ? 12 : 5, tilt, -degrees);
             var matrix = Matrix4x4.TRS(new Vector3(point.x-270, 480-point.y, held ? 55 : 0),
                 rotation, Vector3.one * diameter);
-            if (chip && tint == Color.white && surface.enableInstancing) {
-                if (tier == 2 && goldCount < gold.Length) { gold[goldCount++] = matrix; return; }
-                if (tier == 5 && diamondCount < diamonds.Length) { diamonds[diamondCount++] = matrix; return; }
+            // Tinted or chained coins need their own properties, so they are drawn one at a time.
+            if (tint == Color.white && (chip || depth == 0) && surface.enableInstancing) {
+                int batch = chip ? (tier == 2 ? 6 : 7) : tier;
+                if (counts[batch] < batches[batch].Length) { batches[batch][counts[batch]++] = matrix; return; }
             }
             SetSurface(tint, chip ? 0 : depth);
             commands.DrawMesh(chip ? models[tier == 2 ? "Chip2" : "Chip5"] : coins[tier],
@@ -128,8 +133,9 @@ namespace Suika.UI
 
         public void End() {
             SetSurface(Color.white);
-            if (goldCount > 0) commands.DrawMeshInstanced(models["Chip2"], 0, surface, 0, gold, goldCount, props);
-            if (diamondCount > 0) commands.DrawMeshInstanced(models["Chip5"], 0, surface, 0, diamonds, diamondCount, props);
+            for (int i = 0; i < batches.Length; i++)
+                if (counts[i] > 0)
+                    commands.DrawMeshInstanced(models[BatchModels[i]], 0, surface, 0, batches[i], counts[i], props);
             Graphics.ExecuteCommandBuffer(commands);
         }
 

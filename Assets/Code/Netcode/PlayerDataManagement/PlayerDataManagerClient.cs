@@ -14,7 +14,7 @@ namespace Suika.Scripts.PlayerDataManagement
     /// Handles sign-in initialization, profile picture fetching, score submission,
     /// and connectivity recovery. GemHunter-era level-won/lost/hearts/area methods removed.
     /// </summary>
-    public class PlayerDataManagerClient : IDisposable
+    public sealed class PlayerDataManagerClient : IDisposable
     {
         public bool IsPlayerInitializedInCloud { get; private set; }
         bool m_IsInitializing;

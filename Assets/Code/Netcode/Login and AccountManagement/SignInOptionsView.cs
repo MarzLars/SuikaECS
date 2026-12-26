@@ -8,7 +8,7 @@ namespace Suika.Scripts.Login_and_AccountManagement
     /// Handles the sign-in options UI and interactions for the Gem Hunter game.
     /// This class manages the display of sign-in options and delegates sign-in actions to specific handlers.
     /// </summary>
-    public class SignInOptionsView : MonoBehaviour
+    public sealed class SignInOptionsView : MonoBehaviour
     {
         [SerializeField] UIDocument m_SignInOptionsDocument;
         [SerializeField] VisualTreeAsset m_LoginUxml;

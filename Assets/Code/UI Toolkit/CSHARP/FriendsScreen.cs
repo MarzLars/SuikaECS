@@ -2,7 +2,7 @@ using UnityEngine.UIElements;
 
 namespace Suika.UI
 {
-    public class FriendsScreen : UIScreen
+    public sealed class FriendsScreen : UIScreen
     {
         Button m_CloseButton;
 

@@ -5,7 +5,7 @@ using Unity.Services.Core;
 using UnityEngine;
 namespace Suika.Scripts.Login_and_AccountManagement
 {
-    public class MainMenuLoginUIController : MonoBehaviour
+    public sealed class MainMenuLoginUIController : MonoBehaviour
     {
         [SerializeField] MainMenuLoginView m_MainMenuLoginView;
         [SerializeField] GuestPlayAnonymousSignIn m_GuestPlayAnonymousSignIn;

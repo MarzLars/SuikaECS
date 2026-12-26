@@ -4,7 +4,7 @@ using UnityEngine.UIElements;
 
 namespace Suika.UI
 {
-    public class SettingsScreen : UIScreen
+    public sealed class SettingsScreen : UIScreen
     {
         FloatField m_AccelerometerDeadZoneField;
         FloatField m_AccelerometerScaleField;

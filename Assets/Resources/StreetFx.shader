@@ -13,12 +13,12 @@ Shader "Hidden/Suika/StreetFx"
         #pragma target 3.0
         #pragma editor_sync_compilation
         static const float TAU = 6.2831853;
-        static const float3 Ink = float3(.0037, .0033, .007);
+        static const half3 Ink = float3(.0037, .0033, .007);
 
         float4x4 _FxProjection;
         float4 _Canvas;     // x: aspect, y: pixel size. The canvas height is one, the origin is the center.
         float4 _Focus;
-        float4 _Key0, _Key1, _Key2;
+        half4 _Key0, _Key1, _Key2;
         float _Mode, _Beat;
 
         struct Varyings {
@@ -69,11 +69,11 @@ Shader "Hidden/Suika/StreetFx"
             #pragma fragment frag
             sampler2D _Lobby;
 
-            float4 frag(Varyings i) : SV_Target {
+            half4 frag(Varyings i) : SV_Target {
                 float2 p = i.uv*float2(_Canvas.x, 1);
                 float wide = _Canvas.x/.5625;
-                float3 lobby = tex2D(_Lobby, i.uv*(wide > 1 ? float2(1, 1/wide) : float2(wide, 1)) + .5).rgb;
-                float3 color = lobby*.75;
+                half3 lobby = tex2D(_Lobby, i.uv*(wide > 1 ? float2(1, 1/wide) : float2(wide, 1)) + .5).rgb;
+                half3 color = lobby*.75;
 
                 float2 fine = DotCenter(p, .021, .42), big = DotCenter(p, .036, .78);
                 float2 q = fine - _Focus.xy;
@@ -128,20 +128,20 @@ Shader "Hidden/Suika/StreetFx"
             #pragma fragment frag
             #define WAVES 6
             float4 _Waves[WAVES];       // xy: center, z: age in seconds, w: strength
-            float4 _WaveColors[WAVES];
+            half4 _WaveColors[WAVES];
             float4 _Burst;              // xy: center, z: age in seconds, w: chain length
             float4 _Clip;               // xMin, yMin, xMax, yMax
             float _Spray, _Danger, _LossY;
 
-            void Over(inout float4 under, float3 color, float cover) {
+            void Over(inout half4 under, half3 color, half cover) {
                 under.rgb = lerp(under.rgb, color, cover/max(cover + under.a*(1 - cover), 1e-4));
                 under.a += cover*(1 - under.a);
             }
 
-            float4 frag(Varyings i) : SV_Target {
+            half4 frag(Varyings i) : SV_Target {
                 float2 p = i.uv*float2(_Canvas.x, 1);
                 clip(float4(p - _Clip.xy, _Clip.zw - p));
-                float4 color = 0;
+                half4 color = 0;
                 const float pitch = .0165;
                 float2 center = DotCenter(p, pitch, .5);
 
@@ -185,7 +185,8 @@ Shader "Hidden/Suika/StreetFx"
             #pragma vertex vert
             #pragma fragment frag
             float4x4 _DockProjection;
-            float4 _DockTint, _Clip;
+            half4 _DockTint;
+            float4 _Clip;
             float _Dissolve;
 
             struct Flat {
@@ -199,7 +200,7 @@ Shader "Hidden/Suika/StreetFx"
                 o.p = world.xy/960;
                 return o;
             }
-            float4 frag(Flat i) : SV_Target {
+            half4 frag(Flat i) : SV_Target {
                 clip(float4(i.p - _Clip.xy, _Clip.zw - i.p));
                 float2 center = DotCenter(i.p, .0125, .5);
                 clip(.0095*(1 - _Dissolve) - distance(i.p, center));
@@ -220,7 +221,7 @@ Shader "Hidden/Suika/StreetFx"
             float4 _Shock;      // xy: center, z: age in seconds, w: strength
             float _Impact;
 
-            float4 frag(Varyings i) : SV_Target {
+            half4 frag(Varyings i) : SV_Target {
                 float2 p = i.uv*float2(_Canvas.x, 1);
                 float2 q = p - _Shock.xy;
                 float r = max(length(q), .001), w = r - _Shock.z*1.5;
@@ -229,14 +230,14 @@ Shader "Hidden/Suika/StreetFx"
                 float2 toUV = float2(1/_Canvas.x, 1);
                 float2 uv = (p - bend)*toUV + .5;
                 shift *= toUV;
-                float3 color = float3(tex2D(_Stage, uv + shift).r, tex2D(_Stage, uv).g, tex2D(_Stage, uv - shift).b);
+                half3 color = half3(tex2D(_Stage, uv + shift).r, tex2D(_Stage, uv).g, tex2D(_Stage, uv - shift).b);
 
-                float3 print = pow(max(color, 0), 1/2.2);
-                float3 plates = floor(print*4.5 + .5)/4.5;
+                half3 print = pow(max(color, 0), 1/2.2);
+                half3 plates = floor(print*4.5 + .5)/4.5;
                 print = lerp(print, plates, saturate(_Impact*1.4));
                 float2 center = DotCenter(p, .0125, .26);
                 float shadow = .62 - dot(print, float3(.3, .6, .1))*1.7;
-                float3 ink = pow(_Key0.rgb, 1/2.2);
+                half3 ink = pow(_Key0.rgb, 1/2.2);
                 print = lerp(print, ink, Dot(p, center, .0125, shadow*.4*saturate(_Impact - .25)));
                 return float4(pow(print, 2.2), 1);
             }

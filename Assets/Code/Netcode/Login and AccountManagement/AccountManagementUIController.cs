@@ -21,7 +21,7 @@ namespace Suika.Scripts.Login_and_AccountManagement
     /// Handles Unity ID and platform-specific authentication (Google for Android, see note below for Apple for iOS).
     /// Provides functionality for account linking, unlinking, and deletion with appropriate UI feedback.
     /// </summary>
-    public class AccountManagementUIController : MonoBehaviour
+    public sealed class AccountManagementUIController : MonoBehaviour
     {
         [SerializeField] AccountManagementView m_View;
         [SerializeField] AccountMenuTestSaveLoad m_AccountMenuTestSaveLoad;

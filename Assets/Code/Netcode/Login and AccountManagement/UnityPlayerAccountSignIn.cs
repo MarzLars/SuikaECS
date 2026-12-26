@@ -15,7 +15,7 @@ namespace Suika.Scripts.Login_and_AccountManagement
     /// Handles Unity ID sign-in and linking functionality.
     /// Uses PlayerAccountService for Unity authentication.
     /// </summary>
-    public class UnityPlayerAccountSignIn : MonoBehaviour
+    public sealed class UnityPlayerAccountSignIn : MonoBehaviour
     {
         PlayerDataManager m_PlayerDataManager;
         GameManagerUGS m_GameManagerUGS;

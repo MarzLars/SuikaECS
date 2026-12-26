@@ -20,7 +20,7 @@ namespace Suika.UI
     {
         // Fill in Assets/Resources/AdConfig.json from the LevelPlay dashboard.
         [Serializable]
-        class Config
+        sealed class Config
         {
             public string androidAppKey, androidAdUnit, iosAppKey, iosAdUnit;
         }

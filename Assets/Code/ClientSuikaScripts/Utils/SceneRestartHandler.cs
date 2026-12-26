@@ -12,7 +12,7 @@ namespace SuikaScripts
     ///     Keeps managed SceneManager calls out of ECS systems.
     /// </summary>
     [DefaultExecutionOrder(-1000)]
-    public class SceneRestartHandler : MonoBehaviour
+    public sealed class SceneRestartHandler : MonoBehaviour
     {
         int _reloadSceneBuildIndex = -1;
         string _reloadSceneName;

@@ -9,7 +9,7 @@ namespace SuikaScripts
     ///     The order of elements in the PrefabDefinitions array determines the tier (index 0 = tier 0, etc.)
     /// </summary>
     [CreateAssetMenu(fileName = "SuikaGameConfig", menuName = "Suika/Game Config")]
-    public class SuikaGameConfigData : ScriptableObject
+    public sealed class SuikaGameConfigData : ScriptableObject
     {
         [Min(1)] public int RulesVersion = 2;
         [Min(1)] public int SpawnTierCount = 3;
@@ -41,7 +41,7 @@ namespace SuikaScripts
     ///     Tier is determined by the array index in SuikaGameConfigData.PrefabDefinitions
     /// </summary>
     [Serializable]
-    public class SuikaPrefabDefinition
+    public sealed class SuikaPrefabDefinition
     {
         [Tooltip("The prefab to spawn for this tier")]
         public GameObject Prefab;
@@ -67,7 +67,7 @@ namespace SuikaScripts
     }
 
     [Serializable]
-    public class SuikaPopConfig
+    public sealed class SuikaPopConfig
     {
         [Tooltip("Friendly label for identifying this burst configuration in the inspector.")]
         public string Name = "PoppedBubble";

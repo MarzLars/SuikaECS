@@ -10,6 +10,8 @@ namespace Suika.Scripts.Utilities
         const string k_VerboseLoggingDefine = "ENABLE_VERBOSE_LOGGING";
         const string k_DemoLoggingDefine = "ENABLE_DEMO_LOGGING";
     
+        // Compiled out of release players, call sites and their string formatting included.
+        [Conditional("UNITY_EDITOR"), Conditional("DEVELOPMENT_BUILD"), Conditional(k_VerboseLoggingDefine)]
         public static void Log(object message) => Debug.unityLogger.Log(message);
         public static void LogWarning(object message) => Debug.unityLogger.LogWarning(null, message);
         public static void LogError(object message) => Debug.unityLogger.LogError(null, message);

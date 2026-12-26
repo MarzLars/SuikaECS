@@ -5,7 +5,7 @@ using UnityEngine.UIElements;
 namespace Suika.UI
 {
     // displays final score and restart button
-    public class GameOverScreen : UIScreen
+    public sealed class GameOverScreen : UIScreen
     {
         Label m_FinalScoreLabel;
         Button m_RestartButton;

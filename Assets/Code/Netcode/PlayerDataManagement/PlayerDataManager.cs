@@ -14,7 +14,7 @@ namespace Suika.Scripts.PlayerDataManagement
     ///   - Tracks DisplayName, HighScore, LastSeedUsed
     ///   - Removes hearts/stars/gifts/area/economy systems
     /// </summary>
-    public class PlayerDataManager : IDisposable
+    public sealed class PlayerDataManager : IDisposable
     {
         public RandomProfilePicturesSO RandomProfilePicturesSO { get; private set; }
         public ProfilePicture ProfilePictureData { get; private set; }

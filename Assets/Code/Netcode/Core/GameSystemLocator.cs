@@ -12,7 +12,7 @@ namespace Suika.Scripts.Core
     /// </summary>
     [DefaultExecutionOrder(-9999)]
     [NoAutoStaticsCleanup]
-    public class GameSystemLocator : MonoBehaviour
+    public sealed class GameSystemLocator : MonoBehaviour
     {
         static GameSystemLocator s_Instance;
         readonly Dictionary<Type, object> m_Services = new();

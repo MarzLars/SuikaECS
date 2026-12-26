@@ -10,7 +10,7 @@ namespace Suika.Scripts.Core
     /// Each demo has its own GameManager and EventSystem. This class ensures proper initialization
     /// and handles switching between their respective event systems when transitioning to gameplay.
     /// </summary>
-    public class GameplayBootstrap : MonoBehaviour
+    public sealed class GameplayBootstrap : MonoBehaviour
     {
         [SerializeField] EventSystem m_UGSEventSystem;
         [SerializeField] EventSystem m_GameEventSystem;

@@ -4,6 +4,9 @@ const { DataApi } = require("@unity-services/cloud-save-1.4");
 const day = 86400000;
 const boardId = "vault_v2";
 const key = "duels";
+// Score floor and payout percentage per tier. Keep in step with ScoreTier.cs; the tests compare them.
+const tiers = [[0, 100], [100, 125], [250, 150], [500, 200], [1000, 250], [2000, 300]];
+const bonus = score => tiers.filter(t => score >= t[0]).pop()[1];
 
 function processRequest(board, player, params, now) {
     const { action, version, id = "", score, seed } = params;
@@ -38,6 +41,17 @@ function processRequest(board, player, params, now) {
         r.claim = token;
         return [mail(r)];
     }
+    if (action === "rivals") {
+        // One box per player: their best score this player can still challenge, invitations first.
+        const best = new Map();
+        for (const r of rows.filter(eligible)) {
+            const old = best.get(r.owner);
+            if (!old || !!r.invited > !!old.invited || (!!r.invited === !!old.invited && r.score > old.score))
+                best.set(r.owner, r);
+        }
+        return [...best.values()].sort((a, b) => b.score - a.score)
+            .map(r => ({ ...summary(r), mine: -1, theirs: r.score, opponent: r.owner, payout: 0 }));
+    }
     if (action === "list") {
         const invitations = rows.filter(r => r.invited === player && eligible(r))
             .map(r => ({ ...summary(r), invitation: true, mine: -1, theirs: r.score, opponent: r.owner }));
@@ -68,9 +82,11 @@ function processRequest(board, player, params, now) {
         r.score = score;
         r.receipt = receipt;
         r.expires = now + 3 * day;
-        r.payout = r.target >= 0 && score > r.target ? 2 * score : score;
+        // The tier of the score being paid sets the bonus, so a higher score always pays more.
+        const win = r.target >= 0 && score > r.target ? 2 : 1;
+        r.payout = Math.floor(win * score * bonus(score) / 100);
         // The posting player's base score, never the challenger's payout.
-        if (score < r.target) r.reward = Math.floor(3 * r.target / 2);
+        if (score < r.target) r.reward = Math.floor(3 * r.target * bonus(r.target) / 200);
         return [summary(r)];
     }
     if (!["challenge", "find", "invite"].includes(action)) throw Error("Unknown action");
@@ -110,7 +126,7 @@ module.exports = async ({ context, params }) => {
         const now = Date.now();
         const board = item.value.filter(r => r.expires + 30 * day > now);
         const result = processRequest(board, playerId, params, now);
-        if (params.action === "list" || params.action === "inbox") return result;
+        if (["list", "inbox", "rivals"].includes(params.action)) return result;
         try {
             await api.setPrivateCustomItem(projectId, boardId, { key, value: board, writeLock: item.writeLock });
             return result;

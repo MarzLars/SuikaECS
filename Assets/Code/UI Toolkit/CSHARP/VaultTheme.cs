@@ -17,6 +17,9 @@ namespace Suika.UI
         public static readonly Color Navy = new Color32(14, 17, 32, 255);
         public static readonly Color Well = new Color32(12, 18, 44, 255);
         public static readonly Color Aim = new Color32(255, 246, 185, 255);
+        public static readonly Color Brass = new Color32(214, 140, 48, 255);
+        public static readonly Color Steel = new Color32(38, 53, 76, 255);
+        public static readonly Color Paper = new Color32(244, 232, 200, 255);
         public static readonly Color Danger = new Color32(240, 62, 52, 255);
 
         public static Color Shade(Color color, float amount) {

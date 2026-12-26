@@ -31,18 +31,35 @@ The price is the base price times the level being purchased, capped at a third o
 
 Cash buys a permanent preview and a switchable fast drop in Upgrades. Old shard balances convert to cash one-for-one on first load. The cash-out bill and smoke source artwork is in `ArtSource/CashBill.svg` and `ArtSource/CashSmoke.svg`.
 
-**Seeded Multiplayer** uses completed scores as asynchronous challenges. Find a Match resumes an open attempt or selects another player's published score on a seed the challenger hasn't played. If there is no eligible opponent it starts a fresh seed. The target is fixed for the attempt. Everyone gets preview and normal speed. Play until overflow. Survival time is shown for context. The server compares scores.
+**Seeded Multiplayer** uses completed scores as asynchronous challenges. Matchmaking is a wall of deposit boxes. Each box is one player's best open score, shelved by tier. Pick a box to challenge that score, or spin the dial for a random one. Spinning resumes an open attempt first. The Friends wall shows every friend with their best score, plus requests and a spare box for adding someone. My Rounds lists open attempts and published scores. If there is no eligible opponent it starts a fresh seed. The target is fixed for the attempt. Everyone gets preview and normal speed. Play until overflow. Survival time is shown for context. The server compares scores.
 
 | Result | Challenger gets | Publisher receives in PostBox |
 | --- | --- | --- |
-| Strict win | Twice the challenger's score | Nothing |
-| Tie | Challenger's score | Nothing |
-| Loss | Challenger's score | 1.5 times the publisher's original score, rounded down |
-| No opponent | Player's score | Nothing |
+| Strict win | Twice the challenger's score x tier | Nothing |
+| Tie | Challenger's score x tier | Nothing |
+| Loss | Challenger's score x tier | 1.5 times the publisher's original score x tier, rounded down |
+| No opponent | Player's score x tier | Nothing |
+
+The tier always comes from the score being paid, not from the opponent.
+
+| Tier | Score | Cash per point |
+| --- | --- | --- |
+| Star | 0+ | 1x |
+| Lock | 100+ | 1.25x |
+| Skull | 250+ | 1.5x |
+| Emerald | 500+ | 2x |
+| Crown | 1,000+ | 2.5x |
+| Diamond | 2,000+ | 3x |
+
+The server pays from `tiers` in `VaultDuels.js`. The client shows the same table from `ScoreTier.cs`. Change both together; the Cloud Code tests fail when they differ. Endless cash has no tier bonus.
 
 Every finished seeded run is eligible for publication for three days. Friend challenges restrict the original invitation to its recipient. The leaderboard keeps the best score while the private board keeps multiple scores per player. Each failed challenge creates a separate reward. Home checks the PostBox on entry and every 45 seconds. Claiming a reward saves a receipt before sending, so an interrupted claim can resume. Round payments and defense claims have independent receipt keys.
 
 To check settlement, start with a known wallet balance. Cash out and buy an upgrade. Check that the next board shows the remainder and that the wallet is unchanged. Bank after the next round and verify that Home shows a single credit. Repeat with overflow on the second board and verify that the wallet stays unchanged. Start a fresh run and check for round one with no perks. In a seeded match check that Cash Out is absent.
+
+## Transitions
+
+`VaultTransitions.cs` owns every change of view. `Turn` and `Back` roll a quick shutter between pages. Entering or leaving the game and starting, losing, banking or abandoning a run close the vault doors and play a short scene. Click or press a key to shorten a scene. The new page or board is built while the screen is covered, so call `Go` rather than building a page directly.
 
 ## Online configuration
 
@@ -50,9 +67,9 @@ The existing boot flow selects the production UGS environment. In the same envir
 
 Before deploying `Assets/CloudCode/VaultDuels.js`, provision a private Cloud Save game data record with custom ID `vault_v2` and key `duels` containing the JSON array `[]`. Initialize it only once. The script requires the returned write lock for each update. Publish as `VaultDuels` with the five in-script parameters. Run `node --test CloudCode/VaultDuels.test.js` for the simulated storage tests.
 
-For a two-player check, use separate signed-in accounts. Publish 100 points on an empty board with player A. Player B should see the same seed and target 100. A score of 110 gives B $220. Repeat on a new seed with A scoring 100 and B scoring 90. B gets $90 and A can claim $150 in PostBox once. For a direct challenge, use Friends and finish the publishing round first.
+For a two-player check, use separate signed-in accounts. Publish 100 points on an empty board with player A. Player B should see the same seed and target 100. A score of 110 gives B $275. Repeat on a new seed with A scoring 100 and B scoring 90. B gets $90 and A can claim $187 in PostBox once. For a direct challenge, use Friends and finish the publishing round first.
 
-Deploy the updated endpoint and matching client together. The action names are `find`, `challenge`, `invite`, `finish`, `list`, `inbox` and `claim`. Finish and claim use the existing id parameter to carry the attempt ID and a per-request receipt separated by a colon. The development board holds 500 records, retained for 30 days after the three-day publication or attempt window. Uncollected mail expires with its challenge record. The server checks identity, seed, score bounds, claims and retries. It trusts client scores within those bounds. Cash and receipts are device-local, so reinstalling does not restore a wallet.
+Deploy the updated endpoint and matching client together. The action names are `rivals`, `find`, `challenge`, `invite`, `finish`, `list`, `inbox` and `claim`. An older endpoint without `rivals` leaves the Rivals and Friends walls empty and pays without tier bonuses. Finish and claim use the existing id parameter to carry the attempt ID and a per-request receipt separated by a colon. The development board holds 500 records, retained for 30 days after the three-day publication or attempt window. Uncollected mail expires with its challenge record. The server checks identity, seed, score bounds, claims and retries. It trusts client scores within those bounds. Cash and receipts are device-local, so reinstalling does not restore a wallet.
 
 ## Design and original milestones (historical)
 

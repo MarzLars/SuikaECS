@@ -65,6 +65,7 @@ namespace Suika.UI
         [NonSerialized] public bool mailUnavailable;
 
         [NonSerialized] public string player;
+        [NonSerialized] readonly Dictionary<string, (string Name, int Best)> people = new();
 
         [NonSerialized] bool syncing;
         string Key => "NightVault.v2." + player;
@@ -181,6 +182,43 @@ namespace Suika.UI
 
             }
             finally { syncing = false; }
+        }
+
+        /// <summary>Name and best score of a player seen this session. Best is -1 until known.</summary>
+        public (string Name, int Best) Known(string id) {
+            if (people.TryGetValue(id ?? "", out var person)) return person;
+            return (string.IsNullOrEmpty(id) ? "Guest" : "Guest " + id.Substring(Math.Max(0, id.Length - 4)), -1);
+        }
+
+        public void Remember(Dictionary<string, string> names) {
+            foreach (var (id, name) in names)
+                if (!string.IsNullOrEmpty(name)) people[id] = (ShortName(name), Known(id).Best);
+        }
+
+        // Unity appends #1234 to player names.
+        static string ShortName(string name) {
+            int tag = name.LastIndexOf('#');
+            return tag > 0 ? name.Substring(0, tag) : name;
+        }
+
+        /// <summary>Reads names and best scores. Boxes still work with guest names when this fails.</summary>
+        public async Task LookUp(IEnumerable<string> ids) {
+            const int batch = 50;
+            var missing = new List<string>(new HashSet<string>(ids));
+            missing.RemoveAll(id => string.IsNullOrEmpty(id) || Known(id).Best >= 0);
+            for (int i = 0; i < missing.Count; i += batch) {
+                try {
+                    var found = await LeaderboardsService.Instance.GetScoresByPlayerIdsAsync(
+                        LeaderboardManager.DefaultLeaderboardId, missing.GetRange(i, Math.Min(batch, missing.Count - i)));
+                    foreach (var row in found.Results)
+                        people[row.PlayerId] = (string.IsNullOrEmpty(row.PlayerName) ? Known(row.PlayerId).Name
+                            : ShortName(row.PlayerName), (int)row.Score);
+                }
+                catch (Exception ex) {
+                    Debug.LogWarning("Names unavailable: " + ex.Message);
+                    return;
+                }
+            }
         }
 
         public async Task<VaultMatch[]> Matches(string action, int version, string id = "", int score = 0, uint seed = 0) {

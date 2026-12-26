@@ -26,10 +26,15 @@ namespace Suika.UI
             var summary = Text("Select an upgrade to see your remaining cash.", 623, 18, Cream, 52);
             int selected = -1;
             var go = (VaultButton)ActionButton("CHOOSE AN UPGRADE", 694, () => {
-                if (selected < 0 || Start != null || !run.Buy(run.Offer(selected))) return;
-                Start = new Request {
-                    seed = (uint)Random.Range(1, int.MaxValue), continuation = run
-                };
+                if (selected < 0) return;
+                var perk = run.Offer(selected);
+                // Pay behind the closed doors, so a refused change can never charge the pot.
+                Go(Cut.Doors, () => {
+                    if (!run.Buy(perk)) return;
+                    Start = new Request {
+                        seed = (uint)Random.Range(1, int.MaxValue), continuation = run
+                    };
+                }, EndlessScene(run.Round + 1, PerkInfo(perk).effect), .85f);
             }, true);
             go.SetEnabled(false);
             ActionButton("Bank & finish", 783, () => BankRun(run));
@@ -84,7 +89,9 @@ namespace Suika.UI
             });
         }
 
-        void BankRun(EndlessRun run) {
+        void BankRun(EndlessRun run) => Go(Cut.Doors, () => ShowBanked(run), BankScene(run.Stash), 1.1f);
+
+        void ShowBanked(EndlessRun run) {
             long paid = profile.BankEndless(run, rules.BadgeCombos);
             if (paid <= 0) return;
             Page("Cash banked");
@@ -96,8 +103,8 @@ namespace Suika.UI
             reward.style.fontSize = Mathf.Min(64, 530 / reward.text.Length);
             Text($"Wallet   {Cash(profile.balance)}", 438, 23, Spray);
             Text(run.Round == 1 ? "1 round completed" : $"{run.Round} rounds completed", 509, 21, Soft);
-            ActionButton("NEW ENDLESS RUN", 645, Endless, true);
-            ActionButton("Home", 746, Home);
+            ActionButton("NEW ENDLESS RUN", 645, StartEndless, true);
+            ActionButton("Home", 746, () => Back(Home));
             BuildEffects();
             Celebrate();
         }

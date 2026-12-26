@@ -77,7 +77,7 @@ namespace Suika.UI
                 endless = null;
                 if (request == null) {
                     SystemAPI.SetSingleton(new SuikaGameState { State = GameState.Start });
-                    view.Home();
+                    view.LeaveRun();
                     return;
                 }
                 config.NextSpawnIndex = 0;

@@ -80,8 +80,9 @@ Shader "Hidden/Suika/StreetFx"
                 float r = length(q);
                 if (_Mode < .5) {
                     // Home: printed sun rays behind the logo and a tide of dots.
-                    float ray = Rays(q, 13, _Beat*.035, .5)*saturate(1.15 - r*1.7);
-                    color = lerp(color, _Key0.rgb, Dot(p, fine, .021, ray*.8));
+                    // The dots shrink toward the edge of a ray, so the rays stay straight.
+                    float ray = 1 - 3.4*abs(frac(atan2(q.y, q.x)/TAU*13 + _Beat*.035) - .5);
+                    color = lerp(color, _Key0.rgb, Dot(p, fine, .021, ray*.85*saturate(1.2 - r*1.7)));
                     float tide = (-.16 - big.y)*1.35 + .07*sin(big.x*8 + _Beat*.8);
                     color = lerp(color, _Key1.rgb, Dot(p, big, .036, tide));
                 }
@@ -101,7 +102,7 @@ Shader "Hidden/Suika/StreetFx"
                 else if (_Mode < 3.5) {
                     // Busted: the money goes down the drain.
                     float arm = Twirl(q, 4, -_Beat*.12);
-                    color = lerp(color*.6, _Key0.rgb, Dot(p, fine, .021, arm*1.2 - .25));
+                    color = lerp(color*.6, _Key0.rgb, Dot(p, fine, .021, arm - .32));
                 }
                 else {
                     // Rivals: two corners facing off across a torn diagonal.
@@ -146,7 +147,7 @@ Shader "Hidden/Suika/StreetFx"
 
                 if (_Spray > .001) {
                     float arm = Twirl(center - _Focus.xy, 5, _Beat*.45);
-                    Over(color, _Key0.rgb, Dot(p, center, pitch, (arm*1.25 - .2)*_Spray));
+                    Over(color, _Key0.rgb, Dot(p, center, pitch, (arm - .3)*_Spray));
                 }
                 if (_Burst.w > 0) {
                     float decay = exp(-3.2*_Burst.z);
@@ -236,7 +237,7 @@ Shader "Hidden/Suika/StreetFx"
                 float2 center = DotCenter(p, .0125, .26);
                 float shadow = .62 - dot(print, float3(.3, .6, .1))*1.7;
                 float3 ink = pow(_Key0.rgb, 1/2.2);
-                print = lerp(print, ink, Dot(p, center, .0125, shadow*_Impact));
+                print = lerp(print, ink, Dot(p, center, .0125, shadow*.4*saturate(_Impact - .25)));
                 return float4(pow(print, 2.2), 1);
             }
             ENDCG

@@ -107,9 +107,9 @@ namespace Suika.UI
                 paint.SetFloat("_Spray", spray);
                 paint.SetFloat("_Danger", danger);
                 paint.SetFloat("_LossY", (480 - VaultView.LossLine) / 960);
-                paint.SetColor("_Key0", new Color32(120, 74, 0, 255));
+                paint.SetColor("_Key0", new Color32(104, 62, 0, 255));
                 paint.SetColor("_Key1", new Color32(150, 10, 78, 255));
-                paint.SetColor("_Key2", new Color32(196, 20, 26, 255));
+                paint.SetColor("_Key2", new Color32(104, 10, 18, 255));
                 commands.DrawMesh(StreetFx.Quad, Matrix4x4.identity, fx, 0, StreetFx.Well, paint);
             }
             DrawGhosts(now, clip);

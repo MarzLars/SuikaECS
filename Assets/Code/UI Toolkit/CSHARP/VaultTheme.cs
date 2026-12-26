@@ -19,6 +19,9 @@ namespace Suika.UI
         public static readonly Color Spray = new Color32(0, 246, 250, 255);
         public static readonly Color Teal = new Color32(10, 223, 231, 255);
         public static readonly Color Hot = new Color32(255, 32, 138, 255);
+        public static readonly Color Brass = new Color32(214, 140, 48, 255);
+        public static readonly Color Steel = new Color32(38, 53, 76, 255);
+        public static readonly Color Paper = new Color32(244, 232, 200, 255);
         public static readonly Color Danger = new Color32(240, 62, 52, 255);
 
         public static Color Shade(Color color, float amount) {
@@ -73,16 +76,13 @@ namespace Suika.UI
             };
         }
 
-        // Knewave is the marker for titles, buttons and cash. Sedgwick is the handstyle for short tags.
-        // Everything else inherits Anton from the theme. Both stay at regular weight: they have no bold cut.
-        static Font marker, tag;
-        public static void Marker(VisualElement text) => Letter(text, ref marker, "Fonts/Knewave");
-        public static void Tag(VisualElement text) => Letter(text, ref tag, "Fonts/SedgwickAveDisplay");
-
-        static void Letter(VisualElement text, ref Font font, string path) {
-            if (!font) font = Resources.Load<Font>(path);
-            if (!font) return;
-            text.style.unityFontDefinition = FontDefinition.FromFont(font);
+        // Knewave is the marker for titles, buttons and cash. Everything else inherits Anton from the theme.
+        // It stays at regular weight, because it has no bold cut.
+        static Font marker;
+        public static void Marker(VisualElement text) {
+            if (!marker) marker = Resources.Load<Font>("Fonts/Knewave");
+            if (!marker) return;
+            text.style.unityFontDefinition = FontDefinition.FromFont(marker);
             text.style.unityFontStyleAndWeight = FontStyle.Normal;
         }
 

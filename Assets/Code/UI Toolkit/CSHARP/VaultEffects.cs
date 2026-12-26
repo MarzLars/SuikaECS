@@ -171,13 +171,13 @@ namespace Suika.UI
             switch (merge.Kind) {
                 case VaultFxKind.Wombo:
                     TapeShout("WOMBO COMBO  $  ", 360, Gold);
-                    Shout("WOMBO COMBO!", 360, Gold);
+                    Shout("WOMBO COMBO!", 360, Cream);
                     stage?.Slam(1, spot);
                     shake = 9;
                     return;
                 case VaultFxKind.Wazoo:
                     TapeShout("MONEY WAZOO  $$$  ", 420, Spray);
-                    Shout("MONEY WAZOO!", 420, Spray);
+                    Shout("MONEY WAZOO!", 420, Cream);
                     stage?.Slam(1.3f, new Vector2(Width / 2, 600));
                     stage?.Chain(5, new Vector2(Width / 2, 600));
                     for (int i = 0; i < 160; i++)

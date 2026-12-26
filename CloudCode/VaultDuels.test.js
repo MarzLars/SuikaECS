@@ -33,11 +33,11 @@ test("no opponent gives 1x, strict win gives 2x, both scores stay published", as
     const { request } = setup();
     const a = await play(request, "alice", 100);
     assert.equal(a.theirs, -1);
-    assert.equal(a.payout, 100);
+    assert.equal(a.payout, 125);
     const b = await play(request, "bobby", 120);
     assert.equal(b.seed, a.seed);
     assert.equal(b.theirs, 100);
-    assert.equal(b.payout, 240);
+    assert.equal(b.payout, 300);
     assert.equal((await request("alice", "inbox")).length, 0);
     const next = await play(request, "alice", 60);
     assert.notEqual(a.seed, next.seed);
@@ -61,14 +61,14 @@ test("concurrent challengers generate independent defense mail, never duplicate 
     await request("bobby", "finish", b.id, b.seed, 50);
     const inbox = await request("alice", "inbox");
     assert.equal(inbox.length, 2);
-    assert.ok(inbox.every(r => r.bonus === 151 && r.mine === 101));
+    assert.ok(inbox.every(r => r.bonus === 189 && r.mine === 101));
     const first = b.id + ":" + "a".repeat(32);
     const second = b.id + ":" + "b".repeat(32);
     await assert.rejects(request("carol", "claim", first));
     const claims = await Promise.all([request("alice", "claim", first), request("alice", "claim", second)]);
     assert.equal(claims.flat().length, 1);
     const receipt = claims[0].length ? first : second;
-    assert.equal((await request("alice", "claim", receipt))[0].bonus, 151);
+    assert.equal((await request("alice", "claim", receipt))[0].bonus, 189);
     assert.equal((await request("alice", "inbox")).length, 1);
 });
 
@@ -82,10 +82,10 @@ test("open attempts are resumable, unscored attempts never become targets, ties 
     await assert.rejects(request("alice", "finish", a.id, 0, 100));
     await assert.rejects(request("alice", "finish", a.id, a.seed, -1));
     const id = a.id + ":" + "c".repeat(32);
-    for (let i=0;i<2;i++) assert.equal((await request("alice", "finish", id, a.seed, 100))[0].payout,100);
+    for (let i=0;i<2;i++) assert.equal((await request("alice", "finish", id, a.seed, 100))[0].payout,125);
     assert.equal((await request("alice", "finish", a.id, a.seed, 100))[0].payout,0);
     await assert.rejects(request("alice", "finish", id, a.seed, 110));
-    assert.equal((await play(request, "carol", 100)).payout, 100);
+    assert.equal((await play(request, "carol", 100)).payout, 125);
     assert.equal((await request("alice","inbox")).length,0);
     expire();
     assert.equal((await request("bobby","finish",b.id,b.seed,1))[0].expired,true);
@@ -103,7 +103,9 @@ test("direct invitations only expose completed targets to the intended opponent"
     const [attempt] = await request("bobby","challenge",invite.id);
     assert.equal(attempt.theirs,50);
     assert.equal((await request("bobby","finish",attempt.id,attempt.seed,51))[0].payout,102);
-});test("a defense uses the published score, not a prior double payout", async () => {
+});
+
+test("a defense uses the published score, not a prior double payout", async () => {
     const { request } = setup();
     await play(request, "alice", 10);
     const posted = await play(request, "bobby", 20);
@@ -127,4 +129,54 @@ test("zero is a real target, and either of two published scores can be challenge
     assert.equal((await request("bobby","finish",a.id,a.seed,1))[0].payout,2);
     assert.equal((await request("bobby","finish",b.id,b.seed,30))[0].payout,30);
     assert.equal((await request("alice","inbox")).length,0);
+});
+
+test("each tier pays its own percentage and matches the client table", async () => {
+    const source = fs.readFileSync(__dirname + "/../Assets/Code/UI Toolkit/CSHARP/ScoreTier.cs", "utf8");
+    const client = [...source.matchAll(/new\("(\w+)", (\d+), (\d+),/g)].map(m => [Number(m[2]), Number(m[3])]);
+    assert.equal(client.length, 6);
+    let previous = 0;
+    for (const [floor, percent] of client) {
+        for (const score of [floor, floor + 7]) {
+            const { request } = setup();
+            const { payout } = await play(request, "alice", score);
+            assert.equal(payout, Math.floor(score * percent / 100));
+            assert.ok(payout >= previous);
+            previous = payout;
+            const { payout: win } = await play(request, "bobby", score + 1);
+            const next = client.filter(t => score + 1 >= t[0]).pop()[1];
+            assert.equal(win, Math.floor(2 * (score + 1) * next / 100));
+        }
+        if (floor === 0) continue;
+        const { request } = setup();
+        assert.ok((await play(request, "alice", floor - 1)).payout < Math.floor(floor * percent / 100));
+    }
+});
+
+test("rivals lists one best open score per player and hides played seeds and private invitations", async () => {
+    const { request, expire } = setup();
+    const low = await play(request, "alice", 40);
+    const high = await play(request, "alice", 300);
+    await play(request, "carol", 10);
+    const seen = await request("bobby", "rivals");
+    assert.equal(seen.filter(r => r.opponent === "alice").length, 1);
+    const alice = seen.find(r => r.opponent === "alice");
+    assert.equal(alice.id, high.id);
+    assert.equal(alice.theirs, 300);
+    assert.equal(alice.mine, -1);
+    assert.equal(alice.payout, 0);
+    assert.ok(seen.every((r, i) => i === 0 || seen[i - 1].theirs >= r.theirs));
+    assert.ok(!(await request("alice", "rivals")).some(r => r.opponent === "alice"));
+
+    await request("bobby", "challenge", high.id);
+    assert.equal((await request("bobby", "rivals")).find(r => r.opponent === "alice").id, low.id);
+
+    const [invite] = await request("alice", "invite", "bobby");
+    await request("alice", "finish", invite.id, invite.seed, 5);
+    const direct = (await request("bobby", "rivals")).find(r => r.opponent === "alice");
+    assert.equal(direct.id, invite.id);
+    assert.ok(direct.direct);
+    assert.ok(!(await request("david", "rivals")).some(r => r.id === invite.id));
+    expire();
+    assert.equal((await request("bobby", "rivals")).length, 0);
 });

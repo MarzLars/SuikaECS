@@ -111,10 +111,10 @@ namespace SuikaScripts
         const int SmallTiers = 2;
         const int MaxLiveItems = 150;
         const int MaxSpawnsPerFrame = 2;
+        /// <summary>Frozen dust only costs drawing, but the board still has a ceiling.</summary>
+        const int MaxDust = 1000;
         /// <summary>Well below the floor. Anything here has left the case for good.</summary>
         const float KillHeight = -5f;
-
-        float _nextLog, _worstFrame;
 
         public void OnCreate(ref SystemState state) {
             state.RequireForUpdate<SuikaGameState>();
@@ -130,28 +130,16 @@ namespace SuikaScripts
 
             // Escaped or non-finite bodies stretch the broadphase tree, so remove them.
             var cleanup = new EntityCommandBuffer(Allocator.Temp);
-            int coins = 0, dust = 0, removed = 0;
+            int coins = 0, dust = 0;
             foreach (var (item, pose, entity) in SystemAPI.Query<RefRO<SuikaItem>, RefRO<LocalTransform>>()
                          .WithNone<DropperPreviewTag>().WithEntityAccess()) {
                 var position = pose.ValueRO.Position;
-                if (!math.all(math.isfinite(position)) || position.y < KillHeight) {
-                    cleanup.DestroyEntity(entity);
-                    removed++;
-                }
+                if (!math.all(math.isfinite(position)) || position.y < KillHeight) cleanup.DestroyEntity(entity);
                 else if (item.ValueRO.CanMerge != 0) coins++;
-                else dust++;
+                else if (++dust > MaxDust) cleanup.DestroyEntity(entity);
             }
             cleanup.Playback(state.EntityManager);
             cleanup.Dispose();
-
-            // Written to Editor.log as it happens, so the last lines survive a native crash.
-            _worstFrame = math.max(_worstFrame, UnityEngine.Time.unscaledDeltaTime);
-            if (removed > 0 || (UnityEngine.Time.unscaledTime >= _nextLog && (run.SprayLeft > 0f || dust > 0))) {
-                UnityEngine.Debug.Log($"[Vault] coins={coins} dust={dust} removed={removed} " +
-                                      $"spray={run.SprayLeft:0.0}s worstFrame={_worstFrame * 1000f:0}ms");
-                _nextLog = UnityEngine.Time.unscaledTime + 0.5f;
-                _worstFrame = 0f;
-            }
 
             if (run.SprayLeft <= 0f) return;
 

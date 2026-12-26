@@ -33,8 +33,8 @@ namespace Suika.UI
         void Stamp(string word, float y, Color ink) {
             var stamp = new Label(word) { pickingMode = PickingMode.Ignore, usageHints = UsageHints.DynamicTransform };
             Marker(stamp);
-            Box(stamp, 130, y, 280, 74);
-            stamp.style.fontSize = 46;
+            Box(stamp, 155, y, 230, 62);
+            stamp.style.fontSize = 40;
             stamp.style.color = ink;
             stamp.style.unityTextAlign = TextAnchor.MiddleCenter;
             stamp.style.rotate = new Rotate(-8);
@@ -52,7 +52,7 @@ namespace Suika.UI
                 stamp.style.scale = new Scale(new Vector3(scale, scale, 1));
                 if (landed || t < .1f) return;
                 landed = true;
-                if (effectLayer != null) Burst(new Vector2(270, y + 37), 22, 330);
+                if (effectLayer != null) Burst(new Vector2(270, y + 31), 22, 330);
             });
         }
 
@@ -71,8 +71,8 @@ namespace Suika.UI
             var layer = new VisualElement { pickingMode = PickingMode.Ignore };
             Box(layer, 0, 0, Width, Height);
             effectLayer.Insert(0, layer);
-            Tape(layer, words, y - 38, 34, -7, paper, Brown, 170);
-            Tape(layer, words, y + 24, 34, 5, Brown, paper, -170);
+            Tape(layer, words, y - 72, 34, -7, paper, Brown, 170);
+            Tape(layer, words, y + 40, 34, -5, Brown, paper, -170);
             layer.style.transformOrigin = new TransformOrigin(Width / 2, y);
             float start = Time.unscaledTime;
             tickers.Add(() => {
@@ -93,9 +93,9 @@ namespace Suika.UI
             gained = 0;
             gainedAt = -10;
             gainText = new Label { pickingMode = PickingMode.Ignore };
-            Tag(gainText);
-            Box(gainText, 8, 84, 130, 44);
-            gainText.style.fontSize = 30;
+            Marker(gainText);
+            Box(gainText, 4, 84, 124, 44);
+            gainText.style.fontSize = 27;
             gainText.style.color = Spray;
             gainText.style.rotate = new Rotate(-9);
             gainText.style.unityTextAlign = TextAnchor.MiddleCenter;

@@ -135,7 +135,7 @@ namespace Suika.UI
             // Banknote engraving. It stays faint enough to read text on it.
             var faint = edge;
             pen.lineWidth = 1.1f * u;
-            faint.a = .13f;
+            faint.a = .07f;
             pen.strokeColor = faint;
             float reach = Mathf.Min(r.width, r.height) * .4f;
             for (int i = 0; i < 7; i++)

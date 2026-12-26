@@ -1,0 +1,148 @@
+--- a/Assets/Code/ClientSuikaScripts/System/PoppedBubbleAutoSleepSystem.cs
++++ b/Assets/Code/ClientSuikaScripts/System/PoppedBubbleAutoSleepSystem.cs
+@@ -6,8 +6,7 @@
+ namespace SuikaScripts
+ {
+     /// <summary>
+-    ///     Simplified system that transitions Burst Spheres to Static mode after a delay.
+-    ///     This saves significant performance by removing sleeping spheres from the physics simulation.
++    ///     Destroys burst dust after its delay, so it never accumulates in the physics world.
+     /// </summary>
+     [UpdateInGroup(typeof(FixedStepSimulationSystemGroup))]
+     [UpdateBefore(typeof(PhysicsSystemGroup))]
+@@ -50,16 +49,7 @@
+                     return;
+ 
+                 timer.IsSleeping = 1;
+-                timer.SecondsRemaining = 0f;
+-
+-                // Remove dynamic body components so physics treats this as static this step.
+-                ECB.RemoveComponent<PhysicsVelocity>(chunkIndex, entity);
+-                ECB.RemoveComponent<PhysicsMass>(chunkIndex, entity);
+-                ECB.RemoveComponent<PhysicsDamping>(chunkIndex, entity);
+-                ECB.RemoveComponent<PhysicsGravityFactor>(chunkIndex, entity);
+-
+-                // Enable static tag for filtering
+-                ECB.SetComponentEnabled<PoppedBubbleStaticTag>(chunkIndex, entity, true);
++                ECB.DestroyEntity(chunkIndex, entity);
+             }
+         }
+     }
+--- a/Assets/Code/ClientSuikaScripts/System/VaultSimulation.cs
++++ b/Assets/Code/ClientSuikaScripts/System/VaultSimulation.cs
+@@ -109,6 +109,12 @@
+     public partial struct VaultSpraySystem : ISystem
+     {
+         const int SmallTiers = 2;
++        const int MaxLiveItems = 150;
++        const int MaxSpawnsPerFrame = 2;
++        /// <summary>Well below the floor. Anything here has left the case for good.</summary>
++        const float KillHeight = -5f;
++
++        float _nextLog, _worstFrame;
+ 
+         public void OnCreate(ref SystemState state) {
+             state.RequireForUpdate<VaultRun>();
+@@ -117,8 +123,35 @@
+         }
+ 
+         public void OnUpdate(ref SystemState state) {
++            if (SystemAPI.GetSingleton<SuikaGameState>().State != GameState.Playing) return;
+             var run = SystemAPI.GetSingleton<VaultRun>();
+-            if (run.SprayLeft <= 0f || SystemAPI.GetSingleton<SuikaGameState>().State != GameState.Playing) return;
++
++            // Escaped or non-finite bodies stretch the broadphase tree, so remove them.
++            var cleanup = new EntityCommandBuffer(Allocator.Temp);
++            int coins = 0, dust = 0, removed = 0;
++            foreach (var (item, pose, entity) in SystemAPI.Query<RefRO<SuikaItem>, RefRO<LocalTransform>>()
++                         .WithNone<DropperPreviewTag>().WithEntityAccess()) {
++                var position = pose.ValueRO.Position;
++                if (!math.all(math.isfinite(position)) || position.y < KillHeight) {
++                    cleanup.DestroyEntity(entity);
++                    removed++;
++                }
++                else if (item.ValueRO.CanMerge != 0) coins++;
++                else dust++;
++            }
++            cleanup.Playback(state.EntityManager);
++            cleanup.Dispose();
++
++            // Written to Editor.log as it happens, so the last lines survive a native crash.
++            _worstFrame = math.max(_worstFrame, UnityEngine.Time.unscaledDeltaTime);
++            if (removed > 0 || (UnityEngine.Time.unscaledTime >= _nextLog && (run.SprayLeft > 0f || dust > 0))) {
++                UnityEngine.Debug.Log($"[Vault] coins={coins} dust={dust} removed={removed} " +
++                                      $"spray={run.SprayLeft:0.0}s worstFrame={_worstFrame * 1000f:0}ms");
++                _nextLog = UnityEngine.Time.unscaledTime + 0.5f;
++                _worstFrame = 0f;
++            }
++
++            if (run.SprayLeft <= 0f) return;
+ 
+             var config = SystemAPI.GetSingleton<SuikaGameConfig>();
+             var commands = SystemAPI.GetSingleton<EndSimulationEntityCommandBufferSystem.Singleton>()
+@@ -129,7 +162,9 @@
+ 
+             run.SprayLeft = math.max(0f, run.SprayLeft - delta);
+             run.SprayElapsed += delta;
+-            run.SprayPending += delta * config.SprayPerSecond;
++            // A slow frame must not dump a stack of overlapping coins, and the board has a ceiling.
++            run.SprayPending = math.min(run.SprayPending + delta * config.SprayPerSecond,
++                math.max(0, math.min(MaxSpawnsPerFrame, MaxLiveItems - coins)));
+ 
+             // Spray coins leave the seeded drop sequence and drop score untouched.
+             for (; run.SprayPending >= 1f; run.SprayPending--) {
+--- a/Assets/Prefabs/MainSuikaPrefabs/SphereBurst Diamond dust.prefab	
++++ b/Assets/Prefabs/MainSuikaPrefabs/SphereBurst Diamond dust.prefab	
+@@ -274,7 +274,7 @@
+   m_EditorClassIdentifier: Unity.Physics.Custom::Unity.Physics.Authoring.PhysicsShapeAuthoring
+   m_ForceUniqueID: 128909593
+   m_PrefabInstanceID: 0
+-  m_ShapeType: 3
++  m_ShapeType: 2
+   m_PrimitiveCenter:
+     x: 0
+     y: 0
+--- a/Assets/Prefabs/MainSuikaPrefabs/SphereTier 0.prefab	
++++ b/Assets/Prefabs/MainSuikaPrefabs/SphereTier 0.prefab	
+@@ -274,7 +274,7 @@
+   m_EditorClassIdentifier: Unity.Physics.Custom::Unity.Physics.Authoring.PhysicsShapeAuthoring
+   m_ForceUniqueID: 128909593
+   m_PrefabInstanceID: 0
+-  m_ShapeType: 3
++  m_ShapeType: 2
+   m_PrimitiveCenter:
+     x: 0
+     y: 0
+--- a/Assets/Prefabs/MainSuikaPrefabs/SphereTier 1.prefab	
++++ b/Assets/Prefabs/MainSuikaPrefabs/SphereTier 1.prefab	
+@@ -274,7 +274,7 @@
+   m_EditorClassIdentifier: Unity.Physics.Custom::Unity.Physics.Authoring.PhysicsShapeAuthoring
+   m_ForceUniqueID: 128909593
+   m_PrefabInstanceID: 0
+-  m_ShapeType: 3
++  m_ShapeType: 2
+   m_PrimitiveCenter:
+     x: 0
+     y: 0
+--- a/Assets/Prefabs/MainSuikaPrefabs/SphereTier 2_Max.prefab	
++++ b/Assets/Prefabs/MainSuikaPrefabs/SphereTier 2_Max.prefab	
+@@ -274,7 +274,7 @@
+   m_EditorClassIdentifier: Unity.Physics.Custom::Unity.Physics.Authoring.PhysicsShapeAuthoring
+   m_ForceUniqueID: 128909593
+   m_PrefabInstanceID: 0
+-  m_ShapeType: 3
++  m_ShapeType: 2
+   m_PrimitiveCenter:
+     x: 0
+     y: 0
+--- a/Assets/Scenes/Suika/MainSubScenes/SuikaUnityPhysicsSubScene.unity
++++ b/Assets/Scenes/Suika/MainSubScenes/SuikaUnityPhysicsSubScene.unity
+@@ -388,7 +388,7 @@
+   m_MultiThreaded: 1
+   m_CollisionTolerance: 0.001
+   m_SynchronizeCollisionWorld: 0
+-  m_IncrementalDynamicBroadphase: 1
++  m_IncrementalDynamicBroadphase: 0
+   m_IncrementalStaticBroadphase: 0
+   m_MaxDynamicDepenetrationVelocity: 3
+   m_MaxStaticDepenetrationVelocity: 3

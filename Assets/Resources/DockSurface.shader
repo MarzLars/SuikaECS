@@ -73,9 +73,10 @@ Shader "Hidden/Suika/Dock"
                     }
                     return half4(lit*_DockTint.rgb,1);
                 }
-                float2 grain = floor(i.local.xy * float2(.6,1.75));
-                float wear = frac(52.982 * frac(dot(grain,float2(.06711,.00584))));
-                float3 albedo = pow(i.color.rgb,2.2) * (.78 + .22 * wear);
+                // Continuous brushed steel. Fade fine lines when the pixel footprint grows.
+                float brush = dot(i.local.xy, float2(.36, 2.7));
+                float wear = .94 + .045 * sin(brush) * (1 - smoothstep(.65, 3, fwidth(brush)));
+                float3 albedo = pow(i.color.rgb,2.2) * wear;
                 float3 n = normalize(i.normal);
                 float key = saturate(dot(n,normalize(float3(-.55,.7,.85))));
                 float3 lit = albedo*(.32+1.1*key) + .055*pow(key,12);

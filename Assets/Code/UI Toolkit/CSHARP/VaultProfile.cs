@@ -96,7 +96,7 @@ namespace Suika.UI
         public long BankEndless(EndlessRun run, int badgeCombos) {
             long payout = run.TakeCash();
             if (payout <= 0) return 0;
-            balance += payout;
+            balance = Math.Min(balance, long.MaxValue - payout) + payout;
             best = Math.Max(best, (int)Math.Min(int.MaxValue, payout));
             badge |= run.Combos >= badgeCombos;
             Save();
@@ -195,7 +195,7 @@ namespace Suika.UI
         bool Credit(string key, long amount) {
             if (amount <= 0 || settled.Contains(key)) return false;
             settled.Add(key);
-            balance += amount;
+            balance = Math.Min(balance, long.MaxValue - amount) + amount;
             return true;
         }
 

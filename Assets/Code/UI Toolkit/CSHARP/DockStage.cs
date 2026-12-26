@@ -15,6 +15,7 @@ namespace Suika.UI
         readonly MaterialPropertyBlock props = new();
         readonly CommandBuffer commands = new() { name = "Bank Vault 3D" };
         float openedAt = -1;
+        float vaultBrightness = 1;
         readonly RenderTexture target;
         // One instanced batch per model: the six coins, then the two chips.
         static readonly string[] BatchModels =
@@ -58,12 +59,33 @@ namespace Suika.UI
             surface = new Material(Resources.Load<Shader>("DockSurface")) {
                 enableInstancing = SystemInfo.supportsInstancing
             };
-            int width = Mathf.Clamp(Screen.width, 540, 1080);
-            target = new RenderTexture(width, Mathf.RoundToInt(width * 16f / 9), 24) { name = "Dock stage" };
-            target.Create();
+            target = new RenderTexture(16, 16, 24, RenderTextureFormat.ARGB32) {
+                name = "Vault stage", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp
+            };
+            Resize();
             var image = new Image { image = target, pickingMode = PickingMode.Ignore, scaleMode = ScaleMode.StretchToFill };
             VaultTheme.Box(image, 0, 0, 540, 960);
             frame.Insert(0, image);
+        }
+
+        // The UI fits a 9:16 frame into the safe area. Size the 3D pass in physical pixels.
+        void Resize() {
+            Rect safe = Screen.safeArea;
+            float pixels = Mathf.Min(safe.width, safe.height * 9f / 16);
+            bool mobile = Application.isMobilePlatform;
+            int width = Mathf.Clamp(Mathf.CeilToInt(pixels * (mobile ? 1f : 1.25f) / 36) * 36,
+                540, mobile ? 1440 : 1800);
+            if (target.width != width || !target.IsCreated()) Allocate(width);
+        }
+
+        void Allocate(int width) {
+            var desc = new RenderTextureDescriptor(width, width * 16 / 9, RenderTextureFormat.ARGB32, 24) {
+                msaaSamples = 4, sRGB = QualitySettings.activeColorSpace == ColorSpace.Linear
+            };
+            desc.msaaSamples = Mathf.Max(1, SystemInfo.GetRenderTextureSupportedMSAASampleCount(desc));
+            target.Release();
+            target.descriptor = desc;
+            target.Create();
         }
 
         void SetSurface(Color tint, int depth = 0) {
@@ -80,12 +102,14 @@ namespace Suika.UI
         }
 
         public void Begin(float aim, float closing = 0) {
+            Resize();
             float now = Time.unscaledTime;
             if (openedAt < 0) openedAt = now;
             float open = Mathf.Min(Mathf.Clamp01((now-openedAt)/.85f), 1-Mathf.Clamp01(closing));
             var goal = new Vector2(Mathf.Clamp((aim-270)/156, -1, 1) + .12f*Mathf.Sin(now*.48f),
                 .18f*Mathf.Sin(now*.69f));
             pan = Vector2.Lerp(pan, goal, 1 - Mathf.Exp(-6*Time.unscaledDeltaTime));
+            vaultBrightness = Mathf.Lerp(1, .25f, closing);
             RenderVault(open, closing > 0);
         }
 
@@ -93,12 +117,12 @@ namespace Suika.UI
             commands.Clear();
             commands.SetRenderTarget(target);
             commands.ClearRenderTarget(true, true, Color.black);
-            SetSurface(Color.white * .55f);
+            SetSurface(Color.white * vaultBrightness * .55f);
             Layer("Wall", -4);
             Layer("Safe", -11);
-            SetSurface(Color.white * .29f);
+            SetSurface(Color.white * vaultBrightness * .29f);
             Layer("Wheel", -11, 0, -108, -120 * Mathf.SmoothStep(0,1,open));
-            SetSurface(Color.white * .58f);
+            SetSurface(Color.white * vaultBrightness * .58f);
             float travel = 184 * Mathf.SmoothStep(0,1,(open-.09f)/.91f);
             if (open < 1) {
                 Layer("Left", 0, -travel);
@@ -106,10 +130,10 @@ namespace Suika.UI
             }
             Layer("Boxes", -6);
             Layer("Header", -2);
-            SetSurface(Color.white * .82f);
+            SetSurface(Color.white * vaultBrightness * .82f);
             Layer("Tags", -6);
             Layer("Bolts", 5, 0, 12*Mathf.SmoothStep(0,1,open));
-            SetSurface(Color.white);
+            SetSurface(Color.white * vaultBrightness);
             Layer("Frame", 0);
             if (!cashout) Layer("Emitters", 0, 0, 480-VaultView.LossLine);
             System.Array.Clear(counts, 0, counts.Length);
@@ -129,6 +153,28 @@ namespace Suika.UI
             SetSurface(tint, chip ? 0 : depth);
             commands.DrawMesh(chip ? models[tier == 2 ? "Chip2" : "Chip5"] : coins[tier],
                 matrix, surface, 0, 0, props);
+        }
+
+        // Cash sits in front of the board. Keep its depth within the orthographic
+        // clip range even when all 36 bundles are visible.
+        public void CashBundle(int index, int count, Vector2 origin, float t) {
+            int columns = count <= 10 ? 1 : count <= 22 ? 2 : 3;
+            int column = index % columns, row = index / columns;
+            float lane = column - (columns - 1) * .5f;
+            float side = index % 2 == 0 ? -1 : 1;
+            float arc = Mathf.Sin(t * Mathf.PI);
+            float width = columns == 1 ? 252 : columns == 2 ? 184 : 147;
+            float stackX = 270 + lane * width * .97f + 5 * Mathf.Sin(index * 4);
+            float stackY = 585 - row * 19 + Mathf.Abs(lane) * 13;
+            float x = Mathf.Lerp(origin.x, stackX, t) + side * 60 * arc;
+            float y = Mathf.Lerp(origin.y, stackY, t) - Mathf.Min(240, origin.y * .64f) * arc;
+            float size = width * Mathf.SmoothStep(.14f, 1, t * 1.45f);
+            var rotation = Quaternion.Euler(-33 + arc * 45 * Mathf.Cos(t * 6),
+                -12 + lane * 12 + side * 50 * arc, side * (3 + 32 * arc * Mathf.Cos(t * 5)));
+            var position = new Vector3(x - 270, 480 - y, 210 + index * 13);
+            SetSurface(Color.white);
+            commands.DrawMesh(models["Cash"], Matrix4x4.TRS(position, rotation, Vector3.one * size),
+                surface, 0, 0, props);
         }
 
         public void End() {

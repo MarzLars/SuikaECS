@@ -7,7 +7,7 @@ namespace Suika.UI
     internal sealed class EndlessRun
     {
         public enum Perk { Drop, Merge, Combo, Board, Score }
-        enum Phase { Playing, Choosing, Closed }
+        enum Phase { Playing, Choosing, Overflowed, Closed }
 
         readonly Random random;
         readonly Perk[] deck = (Perk[])Enum.GetValues(typeof(Perk));
@@ -56,6 +56,15 @@ namespace Suika.UI
             return true;
         }
 
+        // The board overflowed. The pot can still be saved, but the run cannot go on.
+        public bool Overflow(long total, int combos) {
+            if (phase != Phase.Playing || total <= 0) return false;
+            phase = Phase.Overflowed;
+            Stash = total;
+            Combos += combos;
+            return true;
+        }
+
         public long Price(Perk perk) {
             // Limit prices on small pots so even a first-drop stop offers a choice.
             int cost = perk switch {
@@ -89,7 +98,7 @@ namespace Suika.UI
         }
 
         public long TakeCash() {
-            if (phase != Phase.Choosing) return 0;
+            if (phase is not (Phase.Choosing or Phase.Overflowed)) return 0;
             long amount = Stash;
             Close();
             return amount;

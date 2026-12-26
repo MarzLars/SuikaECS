@@ -5,13 +5,13 @@ using static Suika.UI.VaultTheme;
 namespace Suika.UI
 {
     /// <summary>
-    /// The steel, brass and paper of the box room and the vault doors, inked like StreetPanel.
+    /// The steel, brass and paper of the box room, inked like StreetPanel.
     /// Cabinet: riveted frame. Recess: the dark inside. Plaque: engraved brass. Rail: shelf label.
-    /// Locker: one box door. Slip: torn deposit slip. LeftDoor and RightDoor: halves of the round vault door.
+    /// Locker: one box door. Slip: torn deposit slip.
     /// </summary>
     internal sealed class VaultPanel : VisualElement
     {
-        public enum Style { Cabinet, Recess, Plaque, Rail, Locker, Slip, LeftDoor, RightDoor }
+        public enum Style { Cabinet, Recess, Plaque, Rail, Locker, Slip }
 
         readonly Style look;
         Color ink;
@@ -44,8 +44,7 @@ namespace Suika.UI
                 case Style.Plaque: Plaque(pen, r); break;
                 case Style.Rail: Rail(pen, r); break;
                 case Style.Locker: Locker(pen, r); break;
-                case Style.Slip: Slip(pen, r); break;
-                default: Door(pen, r, look == Style.LeftDoor); break;
+                default: Slip(pen, r); break;
             }
         }
 
@@ -80,21 +79,6 @@ namespace Suika.UI
             float a = StreetInk.Jitter(seed) * Mathf.PI;
             var slot = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * radius * .66f;
             Line(pen, at - slot, at + slot, radius * .36f, Brown);
-        }
-
-        /// <summary>Black and amber warning stripes, as on the floor of the case.</summary>
-        static void Hazard(Painter2D pen, Rect r, float pitch, bool upright) {
-            pen.fillColor = Brown;
-            StreetInk.Cut(pen, r, 0, 0, 0, 0);
-            pen.Fill();
-            pen.fillColor = Brass;
-            float length = upright ? r.height : r.width, depth = upright ? r.width : r.height;
-            for (float d = 0; d + pitch * .5f + depth <= length; d += pitch) {
-                Vector2 At(float along, float across) => upright
-                    ? new Vector2(r.x + across, r.y + along) : new Vector2(r.x + along, r.y + across);
-                StreetInk.Polygon(pen, At(d + depth, 0), At(d + depth + pitch * .5f, 0), At(d + pitch * .5f, depth), At(d, depth));
-                pen.Fill();
-            }
         }
 
         static void Cabinet(Painter2D pen, Rect r) {
@@ -212,45 +196,5 @@ namespace Suika.UI
             for (float x = 30; x < r.width - 20; x += 27) Disc(pen, new Vector2(x, 6.5f), 2.6f, Shade(Paper, -.5f));
         }
 
-        static void Door(Painter2D pen, Rect r, bool left) {
-            // Both halves share a centre on the seam, so the closed doors make one round vault door.
-            float u = r.height / 960, seam = left ? r.width : 0, way = left ? -1 : 1;
-            var centre = new Vector2(seam, r.height / 2);
-            pen.fillColor = Shade(Steel, -.5f);
-            StreetInk.Cut(pen, r, 0, 0, 0, 0);
-            pen.Fill();
-            for (int i = 0; i < 12; i++) {
-                float y = r.height * i / 12;
-                Line(pen, new Vector2(0, y), new Vector2(r.width, y), 5 * u, Shade(Steel, -.72f));
-                Line(pen, new Vector2(0, y + 4 * u), new Vector2(r.width, y + 4 * u), 2 * u, Shade(Steel, -.22f));
-            }
-            void Half(float radius, Color color) {
-                pen.fillColor = color;
-                pen.BeginPath();
-                pen.Arc(centre, radius * u, left ? 90 : -90, left ? 270 : 90);
-                pen.ClosePath();
-                pen.Fill();
-            }
-            Half(452, Brown);
-            Half(440, Shade(Steel, .2f));
-            Half(430, Steel);
-            Half(364, Brown);
-            Half(356, Brass);
-            Half(348, Brown);
-            Half(340, Shade(Steel, -.25f));
-            Half(236, Shade(Steel, -.6f));
-            Half(228, Shade(Steel, -.42f));
-            for (int i = 0; i < 12; i++) {
-                float a = (i + .5f) * Mathf.PI / 12;
-                var out_ = new Vector2(way * Mathf.Sin(a), -Mathf.Cos(a));
-                Screw(pen, centre + out_ * 397 * u, 12 * u, i + (left ? 0 : 12));
-                bool major = i % 3 == 1;
-                Line(pen, centre + out_ * (major ? 262 : 288) * u, centre + out_ * 324 * u, (major ? 9 : 5) * u,
-                    Shade(Steel, major ? .5f : .22f));
-            }
-            Hazard(pen, new Rect(left ? r.width - 24 * u : 0, 0, 24 * u, r.height), 48 * u, true);
-            Line(pen, new Vector2(seam + way * 26 * u, 0), new Vector2(seam + way * 26 * u, r.height), 4 * u, Brown);
-            Line(pen, new Vector2(seam + way * 1.5f * u, 0), new Vector2(seam + way * 1.5f * u, r.height), 3 * u, Teal);
-        }
     }
 }

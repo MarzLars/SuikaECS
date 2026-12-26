@@ -32,7 +32,7 @@ namespace Suika.UI
                 };
             }, EndlessScene(run.Round + 1, $"{run.NextMultiplier:#,0.#}x earnings"), .85f), true);
             var bank = (VaultButton)ActionButton("Bank & finish", 768, () => BankRun(run));
-            Text("Overflow loses all unbanked cash.", 836, 17, Soft, 40);
+            Text(LossWarning, 836, 17, Soft, 40);
 
             void Refresh() {
                 pot.text = Cash(run.Stash);
@@ -95,7 +95,12 @@ namespace Suika.UI
         void ShowBanked(EndlessRun run) {
             long paid = profile.BankEndless(run, rules.BadgeCombos);
             if (paid <= 0) return;
-            Page("Cash banked", VaultSky.Scene.Win);
+            ShowPaid("Cash banked", paid,
+                run.Round == 1 ? "1 round completed" : $"{run.Round} rounds completed");
+        }
+
+        void ShowPaid(string title, long paid, string detail) {
+            Page(title, VaultSky.Scene.Win);
             var bills = new Image { image = Resources.Load<Texture2D>("CashBill"), pickingMode = PickingMode.Ignore };
             Box(bills, 143, 180, 254, 127);
             frame.Add(bills);
@@ -103,7 +108,7 @@ namespace Suika.UI
             var reward = Heading("+" + Cash(paid), 331, 64, 96);
             reward.style.fontSize = Mathf.Min(64, 530 / reward.text.Length);
             Text($"Wallet   {Cash(profile.balance)}", 438, 23, Spray);
-            Text(run.Round == 1 ? "1 round completed" : $"{run.Round} rounds completed", 509, 21, Soft);
+            Text(detail, 509, 21, Soft);
             ActionButton("NEW ENDLESS RUN", 645, StartEndless, true);
             ActionButton("Home", 746, () => Back(Home));
             BuildEffects();

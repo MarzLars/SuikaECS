@@ -70,7 +70,7 @@ namespace Suika.UI
             counter.style.whiteSpace = WhiteSpace.NoWrap;
             var bank = ActionButton("BANK & FINISH", 701, () => BankRun(run), true);
             var risk = ActionButton("UPGRADE & CONTINUE", 784, () => Turn(() => ChooseUpgrade(run)));
-            var hint = Text("Overflow loses all unbanked cash.", 862, 18, Cream);
+            var hint = Text(LossWarning, 862, 18, Cream);
             bank.visible = risk.visible = hint.visible = false;
 
             int last = -1;

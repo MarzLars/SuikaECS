@@ -110,13 +110,21 @@ namespace Suika.UI
             view.CashRequested = false;
             if (overflow) {
                 SystemAPI.SetSingleton(new SuikaGameState { State = GameState.GameOver });
+                // Price the board before it is cleared, in case an ad saves the pot.
+                EndlessRun salvage = null;
+                if (!run.Competitive && endless != null && view.CanSalvage) {
+                    long left = 0;
+                    foreach (var item in SystemAPI.Query<RefRO<SuikaItem>>().WithNone<DropperPreviewTag>())
+                        if (item.ValueRO.CanMerge != 0) left += tiers[item.ValueRO.Tier].CashOutValue;
+                    if (endless.Overflow(endless.Total(run, score.Value, left), run.Combos)) salvage = endless;
+                }
                 if (!run.Competitive) score.Value = 0;
                 SystemAPI.SetSingleton(score);
                 ResetBoard();
-                endless?.Close();
+                if (salvage == null) endless?.Close();
                 endless = null;
                 if (run.Competitive) profile.Complete(run, score.Value, config, matchId);
-                view.Results(run, score.Value, matchId);
+                view.Results(run, score.Value, matchId, salvage);
                 return;
             }
 
